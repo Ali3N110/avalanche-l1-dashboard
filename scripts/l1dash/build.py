@@ -27,7 +27,8 @@ MAJOR_SHARE = 0.01            # a chain with at least this share of L1 transacti
 MAX_LAG = 2                   # days the whole page may lag behind the last complete day before the run fails
 SERIES = {"l1_tx": "L1 transactions", "l1_senders": "L1 senders", "c_tx": "C-Chain transactions",
           "c_senders": "C-Chain senders", "c_fees": "C-Chain fees", "gunz_tx": "GUNZ transactions"}
-SCAN_BUDGET_S = 3600          # per host: no older day is started after this, so one slow node cannot hold the run
+SCAN_BUDGET_S = 60 * int(os.environ.get("SCAN_MINUTES") or 60)   # per host: no older day is started after this
+SCAN_GRACE_S = 1800           # per host: a read still open this long after the budget is dropped
 RECENT_DAYS = 3               # days read first for every chain, before older gaps are filled
 
 
@@ -66,7 +67,8 @@ def scan_all(chains, lcd, now):
                         A.need(got == c["chain_id"], f"RPC answers as chain {got}, expected {c['chain_id']}")
                     start = max(c["scan_from"], S.add_days(lcd, -(RECENT_DAYS - 1))) if recent else c["scan_from"]
                     blockscan.update(c, os.path.join(CACHE, "rpc"), start, lcd, log=log,
-                                     budget_s=None if recent else min(left, c.get("budget_s", left)))
+                                     budget_s=None if recent else min(left, c.get("budget_s", left)),
+                                     deadline=t0 + SCAN_BUDGET_S + SCAN_GRACE_S)
                 except Exception as e:  # noqa: BLE001 (a missing chain is judged later by its share)
                     errors[c["name"]] = f"{type(e).__name__}: {str(e)[:200]}"
                     log("scan failed", c["name"], errors[c["name"]])

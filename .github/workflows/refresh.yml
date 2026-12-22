@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "41 3 * * *"   # 03:41 UTC daily, after Builder Hub has rolled up the previous day
   workflow_dispatch:
+    inputs:
+      scan_minutes:
+        description: "Minutes per host for reading older blocks"
+        default: "60"
 
 permissions:
   contents: write
@@ -28,9 +32,12 @@ jobs:
 
       - name: Build and validate data
         id: build
+        env:
+          SCAN_MINUTES: ${{ inputs.scan_minutes || '60' }}
+        # The time limit ends the build before the job limit, so the steps below still save the blocks already read.
         run: |
           set +e
-          python scripts/build_data.py
+          timeout 140m python -u scripts/build_data.py
           echo "code=$?" >> "$GITHUB_OUTPUT"
           exit 0
 

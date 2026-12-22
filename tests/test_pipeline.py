@@ -251,7 +251,7 @@ class BlockCount(unittest.TestCase):
             K.save(t, 1, {"2026-03-30": {"blocks": 1, "tx": 1, "senders": 1}})
             seen = []
 
-            def fake(cfg, a, b, log=None):
+            def fake(cfg, a, b, log=None, deadline=None):
                 seen.append((a, b))
                 return {d: {"blocks": 0, "tx": 0, "senders": 0} for d in S.day_range(a, b)}
             with mock.patch.object(K, "scan", side_effect=fake):
@@ -267,7 +267,8 @@ class ScanOrder(unittest.TestCase):
                   {"chain_id": 3, "name": "down", "rpc": "https://h/3", "scan_from": "2026-01-01"}]
         seen = []
 
-        def update(c, cache, start, end, log=None, budget_s=None):
+        def update(c, cache, start, end, log=None, budget_s=None, deadline=None):
+            self.assertIsNotNone(deadline)
             seen.append((c["name"], start, budget_s is None))
             if c["name"] == "down":
                 raise FetchError("429")
@@ -277,6 +278,38 @@ class ScanOrder(unittest.TestCase):
         self.assertEqual(seen, [("small", "2026-03-29", True), ("down", "2026-03-29", True), ("big", "2026-03-29", True),
                                 ("small", "2026-01-01", False), ("big", "2026-01-01", False)])
         self.assertEqual((list(errors), set(days)), (["down"], {"1", "2", "3"}))
+
+
+class ScanParts(unittest.TestCase):
+    CFG = {"chain_id": 9, "name": "x", "rpc": "https://h"}
+
+    def run_update(self, scan, start="2026-01-01", end="2026-01-31", **kw):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(K, "scan", side_effect=scan):
+            return K.update(self.CFG, d, start, end, log=lambda *a: None, **kw)
+
+    def test_parts_go_newest_first_and_grow_while_fast(self):
+        seen = []
+
+        def scan(c, a, b, log=None, deadline=None):
+            seen.append((a, b))
+            return {x: {"blocks": 0, "tx": 0, "senders": 0} for x in S.day_range(a, b)}
+        self.assertEqual(len(self.run_update(scan)), 31)
+        self.assertEqual(seen, [("2026-01-29", "2026-01-31"), ("2026-01-23", "2026-01-28"),
+                                ("2026-01-11", "2026-01-22"), ("2026-01-01", "2026-01-10")])
+
+    def test_finished_parts_survive_the_time_limit(self):
+        def scan(c, a, b, log=None, deadline=None):
+            if a < "2026-01-29":
+                raise K.OutOfTime("limit")
+            return {x: {"blocks": 1, "tx": 1, "senders": 1} for x in S.day_range(a, b)}
+        self.assertEqual(sorted(self.run_update(scan, deadline=1)), ["2026-01-29", "2026-01-30", "2026-01-31"])
+
+    def test_scan_stops_inside_a_part(self):
+        with mock.patch.object(K, "rpc", return_value="0x64"), mock.patch.object(K, "first_block_at", side_effect=[90, 0]), \
+                mock.patch.object(K, "get_blocks") as g:
+            with self.assertRaises(K.OutOfTime):
+                K.scan(self.CFG, "2026-01-01", "2026-01-30", deadline=1)
+        g.assert_not_called()
 
 
 class BuilderHub(unittest.TestCase):

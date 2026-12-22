@@ -24,6 +24,12 @@ def ts_day(ts):
 
 
 PROBES = 20
+MAX_PART = 30       # days read in one part when a chain is nearly empty
+FAST_PART_S = 60    # the next part doubles after a part faster than this, and halves after a slower one
+
+
+class OutOfTime(FetchError):
+    """The time limit passed while a part was being read. The part is dropped and read again on the next run."""
 
 
 def block_times(url, numbers):
@@ -118,13 +124,19 @@ class Pace:
         time.sleep(max(0.0, at - now))
 
 
-def scan(cfg, d0, d1, log=print):
-    """Read days d0..d1 (inclusive) of one chain. Returns {day: {"blocks", "tx", "senders"}}."""
+def scan(cfg, d0, d1, log=print, deadline=None):
+    """Read days d0..d1 (inclusive) of one chain. Returns {day: {"blocks", "tx", "senders"}}.
+    Raises OutOfTime once time.time() passes deadline."""
     url, size, workers = cfg["rpc"], cfg.get("batch", 40), cfg.get("workers", 3)
     urls = [url] + cfg.get("rpc_extra", [])
     stop, pace = threading.Event(), Pace(cfg.get("max_rps"))
 
+    def in_time(what):
+        if deadline and time.time() > deadline:
+            raise OutOfTime(f"time limit passed at {what}")
+
     def times(u, ns):
+        in_time("the search for the first block of a day")
         pace.wait()
         return block_times(u, ns)
 
@@ -140,6 +152,7 @@ def scan(cfg, d0, d1, log=print):
         k = starts[i]
         numbers = list(range(k, min(k + size, b1)))
         try:
+            in_time(f"request {i + 1} of {len(starts)}")
             for n, u in enumerate(urls):
                 try:
                     pace.wait()
@@ -193,33 +206,43 @@ def save(cache_dir, chain_id, days):
     os.replace(p + ".tmp", p)
 
 
-def update(cfg, cache_dir, start, end, log=print, budget_s=None):
-    """Fill missing days between start and end, newest first for dense chains, and cache each finished part."""
+def next_part(missing, size):
+    """Newest run of at most `size` consecutive days from the ascending list `missing`."""
+    run = [missing[-1]]
+    for d in reversed(missing[:-1]):
+        if len(run) == size or add_days(d, 1) != run[-1]:
+            break
+        run.append(d)
+    return run[::-1]
+
+
+def update(cfg, cache_dir, start, end, log=print, budget_s=None, deadline=None):
+    """Fill missing days between start and end, newest first, and cache each finished part. No part starts after
+    budget_s, and a part still open at the deadline is dropped."""
     cid = str(cfg["chain_id"])
     days = load(cache_dir, cid)
     missing = [d for d in day_range(start, end) if d not in days]
     if not missing:
         return days
     t0 = time.time()
-    if cfg.get("dense"):
-        parts = [(d, d) for d in reversed(missing)]
-    else:
-        parts, run = [], [missing[0], missing[0]]
-        for d in missing[1:]:
-            if d == add_days(run[1], 1) and d < add_days(run[0], 30):
-                run[1] = d
-            else:
-                parts.append(tuple(run))
-                run = [d, d]
-        parts.append(tuple(run))
-        parts.reverse()
-    for a, b in parts:
-        if budget_s and time.time() - t0 > budget_s:
-            log(f"scan {cfg['name']}: time budget used, {a} and older left for the next run")
+    size = 1 if cfg.get("dense") else 3
+    while missing:
+        part = next_part(missing, size)
+        a, b = part[0], part[-1]
+        if budget_s is not None and time.time() - t0 > budget_s:
+            log(f"scan {cfg['name']}: time budget used, {b} and older left for the next run")
             break
         t = time.time()
-        new = scan(cfg, a, b, log=log)
+        try:
+            new = scan(cfg, a, b, log=log, deadline=deadline)
+        except OutOfTime as e:
+            log(f"scan {cfg['name']} {a}..{b}: {e}, left for the next run")
+            break
         days = {**load(cache_dir, cid), **days, **new}
         save(cache_dir, cid, days)
-        log(f"scan {cfg['name']} {a}..{b}: tx={sum(days[d]['tx'] for d in day_range(a, b))} in {time.time() - t:.0f}s")
+        took = time.time() - t
+        log(f"scan {cfg['name']} {a}..{b}: tx={sum(days[d]['tx'] for d in part)} in {took:.0f}s")
+        missing = missing[:-len(part)]
+        if not cfg.get("dense"):
+            size = min(MAX_PART, size * 2) if took < FAST_PART_S else max(1, size // 2)
     return days

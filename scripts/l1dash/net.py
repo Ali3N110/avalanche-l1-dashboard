@@ -7,7 +7,7 @@ import urllib.request
 
 UA = "Mozilla/5.0 (compatible; l1-stats-pipeline/1.0)"
 MAX_RETRY_AFTER = 60
-RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 520, 522, 524}
+RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524}
 
 
 class FetchError(RuntimeError):
