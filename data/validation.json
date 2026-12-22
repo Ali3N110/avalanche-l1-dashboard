@@ -1,7 +1,7 @@
 {
  "last_complete_day": "2026-12-21",
  "summary": {
-  "pass": 66,
+  "pass": 69,
   "warn": 4,
   "fail": 0
  },
@@ -16,7 +16,7 @@
    "id": "l1_count_monotone",
    "name": "The number of converted L1s never goes down",
    "status": "pass",
-   "detail": "now 356, last time 356"
+   "detail": "now 357, last time 356"
   },
   {
    "id": "public_chain_count",
@@ -40,8 +40,8 @@
    "id": "validators_vs_node",
    "name": "Active L1 validators: Data API vs P-Chain node",
    "status": "pass",
-   "a": 463,
-   "b": 463,
+   "a": 466,
+   "b": 466,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -49,9 +49,9 @@
    "id": "balance_vs_node",
    "name": "Prepaid validator balance (AVAX): Data API vs P-Chain node",
    "status": "pass",
-   "a": 2057.171297,
-   "b": 2057.171297,
-   "diff_pct": 0.0,
+   "a": 2066.60117,
+   "b": 2066.580099,
+   "diff_pct": 0.001,
    "tolerance_pct": 1.0
   },
   {
@@ -113,10 +113,10 @@
   },
   {
    "id": "tx_block_blaze",
-   "name": "Blaze transactions, 2 days: page vs Block count",
+   "name": "Blaze transactions, 3 days: page vs Block count",
    "status": "pass",
-   "a": 381.0,
-   "b": 381.0,
+   "a": 562.0,
+   "b": 562.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -230,11 +230,11 @@
   },
   {
    "id": "tx_routescan_henesys",
-   "name": "Henesys transactions, 5 days: page vs Routescan",
+   "name": "Henesys transactions, 7 days: page vs Routescan",
    "status": "pass",
-   "a": 457514.0,
-   "b": 457110.0,
-   "diff_pct": 0.0883,
+   "a": 620123.0,
+   "b": 619381.0,
+   "diff_pct": 0.1197,
    "tolerance_pct": 1.0
   },
   {
@@ -319,6 +319,15 @@
    "tolerance_pct": 5.0
   },
   {
+   "id": "tx_block_north-investments",
+   "name": "north-investments transactions, 3 days: page vs Block count",
+   "status": "pass",
+   "a": 2123.0,
+   "b": 2123.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
    "id": "cum_north-investments",
    "name": "north-investments: daily transactions add up to the all-time counter",
    "status": "pass",
@@ -337,6 +346,15 @@
    "tolerance_pct": 0.1
   },
   {
+   "id": "tx_block_the_grotto",
+   "name": "The Grotto transactions, 3 days: page vs Block count",
+   "status": "pass",
+   "a": 306.0,
+   "b": 306.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
    "id": "cum_the_grotto",
    "name": "The Grotto: daily transactions add up to the all-time counter",
    "status": "pass",
@@ -344,6 +362,15 @@
    "b": 235621.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_tomatochain",
+   "name": "tomatochain transactions, 3 days: page vs Block count",
+   "status": "pass",
+   "a": 259.0,
+   "b": 259.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
   },
   {
    "id": "cum_tomatochain",
@@ -558,14 +585,14 @@
    "id": "funnel_adds_up",
    "name": "Funnel steps add up",
    "status": "pass",
-   "detail": "{'l1s': 356, 'with_validators': 70, 'with_tx': 28, 'with_users': 5, 'unconfirmed': 2, 'confirmed_zero': 2, 'no_data': 40, 'sensitivity': {'50': 6, '100': 5, '1000': 2}}"
+   "detail": "{'l1s': 357, 'with_validators': 71, 'with_tx': 28, 'with_users': 5, 'unconfirmed': 2, 'confirmed_zero': 2, 'no_data': 41, 'sensitivity': {'50': 6, '100': 5, '1000': 2}}"
   },
   {
    "id": "rows_vs_total",
    "name": "L1 table transactions add up to the L1 total",
    "status": "pass",
-   "a": 19621153.0,
-   "b": 19621153.0,
+   "a": 19621491.0,
+   "b": 19621491.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.0001
   },
@@ -579,7 +606,7 @@
    "id": "missing_days",
    "name": "Small chains with unread days in the last 30 (left out of totals, not counted as zero)",
    "status": "warn",
-   "detail": "{'technical-ivory-gopher': 12}"
+   "detail": "{'technical-ivory-gopher': 9}"
   }
  ]
 }
