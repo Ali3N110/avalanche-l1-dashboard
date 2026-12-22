@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avalanche L1s: launched vs used</title>
+<meta name="description" content="How many Avalanche L1s exist, how many have validators, transactions and daily senders, and what they pay to the network. Updated daily, cross-checked, open source.">
+<meta name="theme-color" content="#0e0d10">
+<link rel="canonical" href="https://ali3n110.github.io/avalanche-l1-dashboard/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Avalanche L1s: launched vs used">
+<meta property="og:description" content="How many Avalanche L1s exist, how many are used, and what they pay to the network. Daily, UTC, cross-checked.">
+<meta property="og:url" content="https://ali3n110.github.io/avalanche-l1-dashboard/">
+<meta property="og:image" content="https://ali3n110.github.io/avalanche-l1-dashboard/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@0x_Ali3N">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="data/summary.json" as="fetch" crossorigin>
+<link rel="preload" href="data/chains.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/uPlot.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#overview" aria-label="Avalanche L1s, back to top">
+      <img src="assets/favicon.svg" width="24" height="24" alt="">
+      <span>Avalanche L1s</span>
+    </a>
+    <div class="status">
+      <span id="health" class="pill" role="status">Loading data</span>
+      <span class="updated">Data through <time id="through">...</time> UTC</span>
+      <button id="theme" class="icon-btn" type="button" aria-label="Switch to light theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.500 10.500z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="wrap nav" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#chains">Chains</a><a href="#trend">Trend</a><a href="#usage">Usage type</a><a href="#survival">Survival</a><a href="#validators">Validators</a><a href="#fees">Fees</a><a href="#icm">ICM</a><a href="#top10">Top 10</a><a href="#method">Methodology</a>
+  </nav>
+</header>
+<div id="stale" class="stale" role="alert" hidden></div>
+
+<main id="main" class="wrap">
+  <section id="overview" aria-labelledby="h-overview">
+    <h1 id="h-overview">Avalanche L1s: launched vs used</h1>
+    <p id="answer" class="answer"></p>
+    <article class="card hero" id="c-funnel">
+      <div class="hero-grid">
+        <div>
+          <h2 class="card-title">From launch to use, last 30 days</h2>
+          <div id="funnel" class="funnel"></div>
+          <p id="funnel-note" class="note"></p>
+        </div>
+        <div>
+          <h2 class="card-title">Every L1, one square each</h2>
+          <div id="field" class="field" role="img" aria-label="One square per L1"></div>
+          <div id="field-key" class="key"></div>
+        </div>
+      </div>
+      <details><summary>Method</summary>
+        <p><b>L1.</b> A subnet with a completed ConvertSubnetToL1Tx on the P-Chain. <b>Active validators.</b> At least one validator with a prepaid balance above zero. <b>Transactions.</b> At least one transaction in the last 30 complete UTC days in a public source. <b>Daily senders.</b> Distinct addresses that sent a transaction in a day, averaged over the 30 days. Senders are addresses, not people.</p>
+        <p>L1s without a public RPC or explorer are shown as "No public data". They may be private or permissioned and in use, so the last two steps are minimums.</p></details>
+    </article>
+    <ul id="findings" class="findings"></ul>
+    <div id="kpis" class="kpis"></div>
+  </section>
+
+  <section id="chains" class="sec" aria-labelledby="h-chains">
+    <h2 id="h-chains">Which L1s are used</h2>
+    <article class="card" id="c-board">
+      <div class="filters">
+        <label class="field-in"><span>Search</span><input id="q" type="search" autocomplete="off" placeholder="Chain name"></label>
+        <label class="field-in"><span>Category</span><select id="cat"></select></label>
+        <label class="field-in"><span>Data state</span><select id="state"><option value="">All</option><option value="active">Transactions seen</option><option value="zero">Confirmed zero</option><option value="nodata">No public data</option></select></label>
+        <button class="csv" type="button" data-csv="board">CSV</button>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="L1 table"><table id="board"></table></div>
+      <button id="more" class="more" type="button" hidden></button>
+      <details><summary>Method</summary><p><b>Transactions.</b> Sum of the last 30 complete UTC days. <b>30D change.</b> Against the 30 days before. <b>Daily senders.</b> Average distinct sending addresses a day. They are not added up into unique users. <b>Tx per sender.</b> Transactions divided by the sum of daily senders. A high value points to automated use. <b>Validators.</b> With a prepaid balance above zero. <b>Second source.</b> An independent reading of the same transactions and the difference found. "Single source" means only one public reading exists. <b>Category.</b> As listed in the Builder Hub repository, otherwise "Uncategorized".</p></details>
+    </article>
+  </section>
+
+  <div class="controls" role="group" aria-label="Chart controls">
+    <div class="seg" role="radiogroup" aria-label="Time range" id="range">
+      <button type="button" role="radio" data-v="30">30D</button><button type="button" role="radio" data-v="90">90D</button><button type="button" role="radio" data-v="365">1Y</button><button type="button" role="radio" data-v="0">All</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Grain" id="grain">
+      <button type="button" role="radio" data-v="d">Daily</button><button type="button" role="radio" data-v="w">Weekly</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Fee currency" id="cur">
+      <button type="button" role="radio" data-v="avax">AVAX</button><button type="button" role="radio" data-v="usd">USD</button>
+    </div>
+  </div>
+
+  <section id="trend" class="sec" aria-labelledby="h-trend">
+    <h2 id="h-trend">L1 activity beside the C-Chain</h2>
+    <div class="grid" data-charts="tx,senders"></div>
+    <article class="card gap" id="c-conc">
+      <h3>Concentration, last 30 days</h3>
+      <div class="unit">Share of all L1s with public data. GUNZ and the C-Chain are left out</div>
+      <div id="conc"></div>
+      <details><summary>Method</summary><p>Shares use the 30-day transaction total and the sum of daily senders. An address active on several days or chains counts each time, so the second bar is a share of sender-days, not of people.</p></details>
+    </article>
+  </section>
+
+  <section id="usage" class="sec" aria-labelledby="h-usage">
+    <h2 id="h-usage">How they are used</h2>
+    <article class="card" id="c-scatter">
+      <h3>Daily senders and transactions per sender</h3>
+      <div class="unit">Average of the last 30 days, both axes logarithmic, one dot per chain</div>
+      <div id="scatter" class="svgbox"></div>
+      <details><summary>Method</summary><p>Right means more senders. Up means more transactions from each sender in a day, which is typical of automated activity such as order books, oracles or bots. The dashed line is the 100-sender threshold. GUNZ is a legacy subnet and is drawn in gray.</p></details>
+    </article>
+  </section>
+
+  <section id="survival" class="sec" aria-labelledby="h-survival">
+    <h2 id="h-survival">Launches and what is left of them</h2>
+    <article class="card" id="c-cohorts">
+      <h3>L1s by month of conversion and their state today</h3>
+      <div class="unit">Number of L1s</div>
+      <div id="cohorts" class="svgbox"></div>
+      <div id="cohorts-key" class="key"></div>
+      <details><summary>Method</summary><p>Each bar is the L1s converted in that month (P-Chain ConvertSubnetToL1Tx), split by today's state. "No active validator" means no validator has a prepaid balance, so the chain cannot produce blocks now. It can return if a balance is topped up. Many conversions are tests, and the P-Chain does not say which. There is no public history of when each L1 lost its last validator, so no survival curve after 30, 90 or 180 days is shown.</p><div id="cohorts-table" class="scroll" tabindex="0" role="region" aria-label="Cohort table"></div></details>
+    </article>
+  </section>
+
+  <section id="validators" class="sec" aria-labelledby="h-validators">
+    <h2 id="h-validators">Validators and prepaid balance</h2>
+    <div class="grid">
+      <article class="card" id="c-runway">
+        <h3>Runway by L1</h3>
+        <div class="unit" id="runway-unit"></div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Runway table"><table id="runway"></table></div>
+        <button id="runway-more" class="more" type="button"></button>
+        <details><summary>Method</summary><p>Runway is a validator's prepaid balance divided by the current P-Chain fee price. It is an estimate at today's price. A short runway does not mean a chain will close, because balances can be topped up at any time and many operators top up often. "First" is the validator that would run out first.</p></details>
+      </article>
+      <div class="stack" data-charts="ops"></div>
+    </div>
+  </section>
+
+  <section id="fees" class="sec" aria-labelledby="h-fees">
+    <h2 id="h-fees">What L1s pay to the network</h2>
+    <p id="fees-lede" class="lede"></p>
+    <div class="grid" data-charts="fees_l1,fees_c"></div>
+  </section>
+
+  <section id="icm" class="sec" aria-labelledby="h-icm">
+    <h2 id="h-icm">Messages between L1s and the C-Chain</h2>
+    <div class="grid">
+      <div class="stack" data-charts="icm"></div>
+      <article class="card" id="c-peers">
+        <h3>Who the C-Chain exchanged messages with</h3>
+        <div class="unit" id="peers-unit"></div>
+        <div class="scroll" tabindex="0" role="region" aria-label="ICM table"><table id="peers"></table></div>
+        <details><summary>Method</summary><p>Counted from Teleporter contract logs on the C-Chain. "In" are messages delivered to the C-Chain, "out" are messages sent from it. Messages that go directly from one L1 to another are not included, because no public source covers them reliably.</p></details>
+      </article>
+    </div>
+  </section>
+
+  <section id="top10" class="sec" aria-labelledby="h-top10">
+    <h2 id="h-top10">Top 10 L1s by transactions</h2>
+    <p class="lede">Transactions per day. Each chart has its own scale, so compare shapes, not heights.</p>
+    <div id="minis" class="minis"></div>
+  </section>
+
+  <section id="method" class="sec" aria-labelledby="h-method">
+    <h2 id="h-method">Methodology and data health</h2>
+    <div class="prose">
+      <h3>Definitions</h3>
+      <ul>
+        <li><b>Subnet record.</b> Any subnet created on the P-Chain. Most were never converted to an L1.</li>
+        <li><b>L1.</b> A subnet that completed the ACP-77 conversion. The C-Chain is not an L1 here and is shown only as a benchmark. GUNZ still runs as a legacy subnet, so it appears in the table but not in any L1 count or total.</li>
+        <li><b>Active validator.</b> A registered L1 validator with a prepaid balance above zero.</li>
+        <li><b>Data states.</b> "Transactions seen", "Confirmed zero" (every day was read and had none) and "No public data" are never merged. Missing data is never counted as zero.</li>
+        <li><b>Tiers over 30 days.</b> Active: 100 or more senders a day on average. Low activity: any transactions below that. Inactive: confirmed zero.</li>
+        <li><b>Time.</b> UTC days. The running day is left out. Weekly view uses complete ISO weeks.</li>
+      </ul>
+      <h3>Known gaps</h3>
+      <ul id="gaps"></ul>
+      <p>Code, data and full documentation: <a href="https://github.com/Ali3N110/avalanche-l1-dashboard">github.com/Ali3N110/avalanche-l1-dashboard</a>. Built by <a href="https://x.com/0x_Ali3N">Ali3N</a>. Not affiliated with Ava Labs or the Avalanche Foundation. Not financial advice.</p>
+    </div>
+    <article class="card gap" id="c-checks"><h3 id="checks-title">Validation report</h3><div class="scroll" tabindex="0" role="region" aria-label="Validation report"><table id="checks"></table></div><button id="checks-more" class="more" type="button"></button></article>
+  </section>
+</main>
+<footer class="wrap foot">Sources: Avalanche P-Chain, Avalanche Data API, Builder Hub, Routescan, Avalanche metrics API, Apertum Blockscout, public RPC nodes of each L1, Coinbase, Kraken.</footer>
+<div id="tip" class="tip" role="presentation" hidden></div>
+<script src="assets/uPlot.iife.min.js" defer></script>
+<script src="assets/app.js" defer></script>
+</body>
+</html>
