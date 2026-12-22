@@ -16,7 +16,7 @@ LIVE = "https://ali3n110.github.io/avalanche-l1-dashboard/data"
 ROUTESCAN = "https://api.routescan.io/v2/network/mainnet/evm/{}/etherscan/api?module=stats&action={}&startdate={}&enddate={}&sort=asc"
 GLACIER = "https://glacier-api.avax.network/v1/networks/mainnet"
 P_NODE = "https://avalanche-p-chain-rpc.publicnode.com"
-HUB = "https://build.avax.network/api/chain-stats/{}?timeRange=all"
+HUB = "https://build.avax.network/api/chain-stats/{}?metrics={}&timeRange=all"
 
 
 def get(url, body=None):
@@ -47,6 +47,14 @@ def pages(path, key):
         tok = j.get("nextPageToken")
         if not tok:
             return out
+
+
+def hub(chain, metric):
+    """{day: value}, whatever wrapper the answer uses."""
+    o = get(HUB.format(chain, metric))[metric]
+    while isinstance(o, dict):
+        o = o["data"] if isinstance(o.get("data"), list) else o["daily"]
+    return {r["date"]: float(r["value"]) for r in o if r.get("value") is not None}
 
 
 def main():
@@ -101,8 +109,13 @@ def main():
     c = get(ROUTESCAN.format(43114, "dailytxnfee", d0, d1))["result"]
     line("C-Chain fees, 30D, AVAX", s["kpis"]["c"]["fees30"], sum(float(x["transactionFee_Eth"]) for x in c), "Routescan", 1)
 
-    snd = [x for x in get(HUB.format("3USaEfTcoUhHxpKXvpAG916UKCUEyjrtkg2hBArBG3JyDP7my"))["activeSenders"]["daily"]["data"] if d0 <= x["date"] <= d1]
-    line("Kite AI daily senders", chains["Kite AI"]["senders30"], sum(x["value"] for x in snd) / 30, "Builder Hub, own average", 1)
+    snd = [v for x, v in hub("3USaEfTcoUhHxpKXvpAG916UKCUEyjrtkg2hBArBG3JyDP7my", "activeSenders").items() if d0 <= x <= d1]
+    line("Kite AI daily senders, 30D", chains["Kite AI"]["senders30"], sum(snd) / 30, "Builder Hub (page: blocks)", 1)
+    l1f = {x: v for x, v in hub("43114", "validatorFeesDaily").items() if "2024-12-16" <= x <= s["kpis"]["fees"]["l1_through"]}
+    line("L1 validator fees, all time, AVAX", s["kpis"]["fees"]["l1_total"], sum(l1f.values()), "Builder Hub, own sum (same source)", 1)
+    px = {time.strftime("%Y-%m-%d", time.gmtime(int(r[0]))): float(r[4]) for r in next(
+        v for k, v in get("https://api.kraken.com/0/public/OHLC?pair=AVAXUSD&interval=1440")["result"].items() if k != "last")}
+    line("AVAX price, USD", s["kpis"]["fees"]["avax_usd"], px[d1], "Kraken daily close (page: Coinbase)", 3)
 
     print(f"Page data through {d1}\n")
     print("| Number | Page | Fresh query | Difference | Limit | Fresh source |\n|---|---|---|---|---|---|")
