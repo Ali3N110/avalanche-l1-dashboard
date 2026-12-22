@@ -1,0 +1,205 @@
+{
+"2026-11-23": {
+"register": 0,
+"setWeight": 5,
+"disable": 0,
+"topUp": 170,
+"convert": 0
+},
+"2026-11-24": {
+"register": 6,
+"setWeight": 9,
+"disable": 4,
+"topUp": 27,
+"convert": 2
+},
+"2026-11-25": {
+"register": 0,
+"setWeight": 0,
+"disable": 0,
+"topUp": 13,
+"convert": 1
+},
+"2026-11-26": {
+"register": 0,
+"setWeight": 2,
+"disable": 0,
+"topUp": 13,
+"convert": 0
+},
+"2026-11-27": {
+"register": 0,
+"setWeight": 0,
+"disable": 0,
+"topUp": 28,
+"convert": 1
+},
+"2026-11-28": {
+"register": 7,
+"setWeight": 9,
+"disable": 0,
+"topUp": 18,
+"convert": 0
+},
+"2026-11-29": {
+"register": 0,
+"setWeight": 3,
+"disable": 0,
+"topUp": 12,
+"convert": 0
+},
+"2026-11-30": {
+"register": 7,
+"setWeight": 15,
+"disable": 10,
+"topUp": 4,
+"convert": 4
+},
+"2026-12-01": {
+"register": 0,
+"setWeight": 8,
+"disable": 0,
+"topUp": 23,
+"convert": 0
+},
+"2026-12-02": {
+"register": 0,
+"setWeight": 13,
+"disable": 0,
+"topUp": 15,
+"convert": 0
+},
+"2026-12-03": {
+"register": 0,
+"setWeight": 2,
+"disable": 0,
+"topUp": 24,
+"convert": 1
+},
+"2026-12-04": {
+"register": 0,
+"setWeight": 8,
+"disable": 0,
+"topUp": 0,
+"convert": 0
+},
+"2026-12-05": {
+"register": 1,
+"setWeight": 19,
+"disable": 0,
+"topUp": 3,
+"convert": 0
+},
+"2026-12-06": {
+"register": 0,
+"setWeight": 9,
+"disable": 0,
+"topUp": 9,
+"convert": 0
+},
+"2026-12-07": {
+"register": 0,
+"setWeight": 2,
+"disable": 0,
+"topUp": 8,
+"convert": 0
+},
+"2026-12-08": {
+"register": 5,
+"setWeight": 14,
+"disable": 0,
+"topUp": 2,
+"convert": 0
+},
+"2026-12-09": {
+"register": 0,
+"setWeight": 7,
+"disable": 0,
+"topUp": 11,
+"convert": 0
+},
+"2026-12-10": {
+"register": 0,
+"setWeight": 8,
+"disable": 0,
+"topUp": 31,
+"convert": 1
+},
+"2026-12-11": {
+"register": 0,
+"setWeight": 3,
+"disable": 0,
+"topUp": 23,
+"convert": 0
+},
+"2026-12-12": {
+"register": 0,
+"setWeight": 2,
+"disable": 0,
+"topUp": 0,
+"convert": 0
+},
+"2026-12-13": {
+"register": 0,
+"setWeight": 3,
+"disable": 0,
+"topUp": 1,
+"convert": 0
+},
+"2026-12-14": {
+"register": 0,
+"setWeight": 2,
+"disable": 0,
+"topUp": 8,
+"convert": 0
+},
+"2026-12-15": {
+"register": 0,
+"setWeight": 1,
+"disable": 0,
+"topUp": 0,
+"convert": 0
+},
+"2026-12-16": {
+"register": 0,
+"setWeight": 1,
+"disable": 0,
+"topUp": 12,
+"convert": 0
+},
+"2026-12-17": {
+"register": 0,
+"setWeight": 12,
+"disable": 5,
+"topUp": 19,
+"convert": 0
+},
+"2026-12-18": {
+"register": 0,
+"setWeight": 1,
+"disable": 0,
+"topUp": 7,
+"convert": 0
+},
+"2026-12-19": {
+"register": 0,
+"setWeight": 1,
+"disable": 0,
+"topUp": 5,
+"convert": 0
+},
+"2026-12-20": {
+"register": 0,
+"setWeight": 2,
+"disable": 0,
+"topUp": 36,
+"convert": 0
+},
+"2026-12-21": {
+"register": 0,
+"setWeight": 1,
+"disable": 0,
+"topUp": 27,
+"convert": 0
+}
+}
