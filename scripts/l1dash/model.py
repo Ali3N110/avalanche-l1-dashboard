@@ -8,6 +8,7 @@ from . import series as S
 ACTIVE_SENDERS = 100
 SENSITIVITY = (50, 100, 1000)
 WINDOW = 30
+MIN_BLOCK_DAYS = 25          # block-read days needed in the last 30 before the block count replaces Builder Hub
 
 ACTIVE, ZERO, NODATA = "active", "zero", "nodata"
 
@@ -42,18 +43,24 @@ def merge_tx(hub, routescan, scan, start, end):
     return dict(sorted(out.items())), used
 
 
-def merge_senders(scan, hub, metrics, start, end):
-    """Daily distinct senders. The block count comes first because it has one definition on every chain."""
+def merge_senders(scan, hub, start, end):
+    """Daily distinct senders. The block count comes first because it has one definition on every chain.
+
+    Builder Hub can count more broadly, so an average must not mix the two: until blocks cover most of the last 30
+    days, the last 60 days come from Builder Hub alone when it has them all."""
     out, used = {}, []
     a = {d: float(v["senders"]) for d, v in scan.items() if start <= d <= end}
+    last30, last60 = (S.day_range(S.add_days(end, -n), end) for n in (WINDOW - 1, 2 * WINDOW - 1))
+    newest = max(hub, default="")
+    if newest >= last30[-3] and sum(d in a for d in last30) < MIN_BLOCK_DAYS and all(d in hub for d in last60 if d <= newest):
+        a = {d: v for d, v in a.items() if d < last60[0] or d > newest}
     if a:
         out.update(a)
         used.append("blocks")
-    for name, src in (("hub", hub), ("metrics", metrics)):
-        extra = {d: v for d, v in src.items() if d not in out and start <= d <= end}
-        if extra:
-            out.update(extra)
-            used.append(name)
+    extra = {d: v for d, v in hub.items() if d not in out and start <= d <= end}
+    if extra:
+        out.update(extra)
+        used.append("hub")
     return dict(sorted(out.items())), used
 
 

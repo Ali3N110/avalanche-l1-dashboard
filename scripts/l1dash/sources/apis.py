@@ -11,7 +11,6 @@ from ..series import utc_day
 HUB = "https://build.avax.network/api"
 GLACIER = "https://glacier-api.avax.network/v1/networks/mainnet"
 ROUTESCAN = "https://api.routescan.io/v2/network/mainnet/evm/{}/etherscan/api"
-METRICS = "https://metrics.avax.network/v2/chains"
 P_RPCS = ["https://api.avax.network/ext/bc/P", "https://avalanche-p-chain-rpc.publicnode.com"]
 CATEGORIES = "https://raw.githubusercontent.com/ava-labs/builders-hub/master/constants/l1-chains.json"
 TELEPORTER = "0x253b2784c75e510dD0fF1da844684a1aC0aa5fcf"
@@ -165,24 +164,11 @@ def is_converted(subnet_id):
     return bool(cid) and not cid.startswith("11111111111111111111")
 
 
-# ---------------------------------------------------------------- Routescan, metrics API, Blockscout
+# ---------------------------------------------------------------- Routescan, Blockscout
 def routescan_daily(chain_id, start, end, action="dailytx", field="transactionCount"):
     j = http_json(f"{ROUTESCAN.format(chain_id)}?module=stats&action={action}&startdate={start}&enddate={end}&sort=asc")
     need(j.get("status") == "1", f"routescan {chain_id} {action}: {str(j.get('message'))[:80]}")
     return {r["UTCDate"]: float(r[field]) for r in j["result"]}
-
-
-def metrics_daily(chain_id, metric, pages=1):
-    """metrics.avax.network, about one month behind."""
-    out, tok = {}, None
-    for _ in range(pages):
-        j = http_json(f"{METRICS}/{chain_id}/metrics/{metric}?timeInterval=day&pageSize=1000" + (f"&pageToken={tok}" if tok else ""))
-        need(isinstance(j.get("results"), list), f"metrics {chain_id} {metric}: no results")
-        out.update({utc_day(r["timestamp"]): float(r["value"]) for r in j["results"]})
-        tok = j.get("nextPageToken")
-        if not tok:
-            break
-    return out
 
 
 def blockscout_daily(base):

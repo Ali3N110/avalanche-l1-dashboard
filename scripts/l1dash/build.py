@@ -51,12 +51,13 @@ def scan_all(chains, lcd, now):
     days, errors = {}, {}
 
     def run(group):
-        for c in group:
+        # Light chains first, so a node that asks us to pause during a heavy chain does not cost the others their day.
+        for c in sorted(group, key=lambda c: bool(c.get("dense"))):
             cid = str(c["chain_id"])
             try:
                 got = int(rpc(c["rpc"], "eth_chainId", [], tries=3, timeout=30), 16)
                 A.need(got == c["chain_id"], f"RPC answers as chain {got}, expected {cid}")
-                blockscan.update(c, os.path.join(CACHE, "rpc"), c["scan_from"], lcd, log=log, budget_s=SCAN_BUDGET_S)
+                blockscan.update(c, os.path.join(CACHE, "rpc"), c["scan_from"], lcd, log=log, budget_s=c.get("budget_s", SCAN_BUDGET_S))
             except Exception as e:  # noqa: BLE001 (a missing chain is judged later by its share)
                 errors[c["name"]] = f"{type(e).__name__}: {str(e)[:200]}"
                 log("scan failed", c["name"], errors[c["name"]])
@@ -74,17 +75,13 @@ def fetch(now, lcd, cfg):
     d["conversions"] = A.conversion_days(d["subnets"], os.path.join(CACHE, "l1_conversions.json"))
     ids = [str(c["chainId"]) for c in d["overview"]["chains"]]
     d["hub"] = A.hub_chains(ids)
-    log("Routescan, metrics, prices")
-    d["routescan"], d["metrics"], d["blockscout"], d["soft_errors"] = {}, {}, {}, {}
+    log("Routescan, prices")
+    d["routescan"], d["blockscout"], d["soft_errors"] = {}, {}, {}
     for c in cfg:
         cid = str(c["chain_id"])
         try:
             if c.get("routescan"):
                 d["routescan"][cid] = A.routescan_daily(cid, START, lcd)
-            if c.get("metrics"):
-                m = A.metrics_daily(cid, "activeSenders")
-                m.pop(max(m), None)      # its newest day can be partial
-                d["metrics"][cid] = m
             if c.get("blockscout"):
                 d["blockscout"][cid] = A.blockscout_daily(c["blockscout"])
         except (FetchError, A.ShapeError) as e:
@@ -192,7 +189,7 @@ def attach_series(recs, d, lcd):
         r["cum"] = A.rows_to_map(h.get("cumulativeTxCount"))
         r["hub_tx_all"] = A.rows_to_map(h.get("txCount"))
         r["tx"], r["tx_src"] = M.merge_tx(hub_tx, d["routescan"].get(cid, {}) if not hub_tx else {}, scan, START, lcd)
-        snd, r["snd_src"] = M.merge_senders(scan, hub_snd, d["metrics"].get(cid, {}), START, lcd)
+        snd, r["snd_src"] = M.merge_senders(scan, hub_snd, START, lcd)
         r["senders"] = M.zero_where_no_tx(snd, r["tx"])
 
 
@@ -271,7 +268,10 @@ def make_rows(recs, end, d):
             "registered": v["registered"], "balance": v["balance"], "runway_min": v["runway_min"],
             "runway_median": v["runway_median"], "under7": v["under7"], "under30": v["under30"],
             "missing_days": miss if st != M.NODATA else None, "through": max(known) if known else None,
-            "tx_source": r["tx_src"], "senders_source": r["snd_src"], "second_source": None, "second_diff": None})
+            "tx_source": r["tx_src"], "senders_source": r["snd_src"],
+            "senders_from_hub": bool(snd is not None and not r["evm"] == "" and sum(
+                r["senders"].get(x) is not None and r["senders"][x] == r["hub_senders"].get(x)
+                and r["senders"][x] != (r["scan"].get(x) or {}).get("senders") for x in S.day_range(S.add_days(end, -29), end)) > M.WINDOW / 2), "second_source": None, "second_diff": None})
     return rows
 
 
@@ -354,11 +354,6 @@ def validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series):
         if both and hard:
             rep.reconcile(f"senders_{r['name'].lower().replace(' ', '_')}", f"{r['name']} senders: block count vs Builder Hub's broader count",
                           sum(r["scan"][x]["senders"] for x in both), sum(r["hub_senders"][x] for x in both), 5.0, hard=False)
-        met = d["metrics"].get(r["evm"], {})
-        both = [x for x in met if x in r["scan"]]
-        if both:
-            rep.reconcile(f"senders_metrics_{r['name'].lower()}", f"{r['name']} senders on {len(both)} shared days: block count vs metrics API",
-                          sum(r["scan"][x]["senders"] for x in both), sum(met[x] for x in both), 2.0)
 
     c = series["c_tx"]
     rep.compare_series("cchain_tx", "C-Chain transactions per day: Builder Hub vs Routescan", c, d["routescan"][CCHAIN], days30, 1.0)
@@ -450,7 +445,7 @@ def build(now):
     all_from = max(contiguous_from(r["tx"], end) for r in major)
     A.need(all_from <= S.add_days(end, -29), f"a large L1 has fewer than 30 readable days (complete only since {all_from})")
     need = S.add_days(end, -59)
-    snd_out = [r["name"] for r in major if r["senders"] and (end not in r["senders"] or contiguous_from(r["senders"], end) > need)]
+    snd_out = [r["name"] for r in major if (not r["senders"] or end not in r["senders"] or contiguous_from(r["senders"], end) > need)]
     snd_set = [r for r in l1 if r["name"] not in snd_out]
     snd_from = max([contiguous_from(r["senders"], end) for r in major if r["name"] not in snd_out] + [START])
     short = [r["name"] for r in l1 if contiguous_from(r["tx"], end) > START and r in major]

@@ -69,9 +69,18 @@ class Merging(unittest.TestCase):
         self.assertEqual(used, ["Builder Hub", "block count"])
 
     def test_senders_prefer_the_block_count(self):
-        out, used = M.merge_senders({END: {"tx": 3, "senders": 2}}, {END: 50.0, "2026-03-30": 40.0}, {}, "2026-03-30", END)
+        out, used = M.merge_senders({END: {"tx": 3, "senders": 2}}, {END: 50.0, "2026-03-30": 40.0}, "2026-03-30", END)
         self.assertEqual((out[END], out["2026-03-30"]), (2, 40))
         self.assertEqual(used, ["blocks", "hub"])
+
+    def test_senders_do_not_mix_two_definitions(self):
+        hub = {d: 50.0 for d in S.day_range(S.add_days(END, -59), END)}
+        few = {d: {"senders": 2} for d in S.day_range(S.add_days(END, -8), END)}
+        most = {d: {"senders": 2} for d in S.day_range(S.add_days(END, -27), END)}
+        start = S.add_days(END, -89)
+        self.assertEqual(set(M.merge_senders(few, hub, start, END)[0].values()), {50.0})
+        self.assertEqual(M.merge_senders(most, hub, start, END)[0][END], 2)
+        self.assertEqual(M.merge_senders(few, {}, start, END)[0][END], 2)
 
     def test_window_reports_missing_days(self):
         s = flat(10, 30)

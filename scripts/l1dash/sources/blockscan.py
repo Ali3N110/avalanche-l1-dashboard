@@ -95,12 +95,17 @@ def scan(cfg, d0, d1, log=print):
     """Read days d0..d1 (inclusive) of one chain. Returns {day: {"blocks", "tx", "senders"}}."""
     url, size, workers = cfg["rpc"], cfg.get("batch", 40), cfg.get("workers", 3)
     urls = [url] + cfg.get("rpc_extra", [])
+    stop, pace = threading.Event(), Pace(cfg.get("max_rps"))
+
+    def ts_of(u, n):
+        pace.wait()
+        return _block_ts(u, n)
+
     head = int(rpc(url, "eth_blockNumber", []), 16)
-    b1 = first_block_at(url, day_ts(add_days(d1, 1)), 0, head)
-    b0 = first_block_at(url, day_ts(d0), 0, min(b1, head)) if b1 else 0
+    b1 = first_block_at(url, day_ts(add_days(d1, 1)), 0, head, ts_of)
+    b0 = first_block_at(url, day_ts(d0), 0, min(b1, head), ts_of) if b1 else 0
     b0 = min(b0, b1)
     starts = list(range(b0, b1, size))
-    stop, pace = threading.Event(), Pace(cfg.get("max_rps"))
 
     def work(i):
         if stop.is_set():

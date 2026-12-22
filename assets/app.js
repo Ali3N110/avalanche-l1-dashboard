@@ -24,7 +24,7 @@
   const chg = p => bad(p) ? `<span>${NA}</span>` : `<span class="${p >= 0.05 ? 'up' : p <= -0.05 ? 'down' : ''}">${pct(p, Math.abs(p) < 10 ? 1 : 0)}</span>`;
   const kind = r => r.state === 'active' ? (r.senders30 >= D.summary.threshold ? 'users' : 'tx') : r.state;
   const label = r => r.state === 'active' && r.senders30 == null ? 'Senders not read' : { users: 'Active', tx: 'Low activity', zero: 'Confirmed zero', nodata: 'No public data' }[kind(r)];
-  const partial = r => r.state === 'active' && r.senders30 != null && r.senders_days < 30 ? `<small>${r.senders_days} of 30 days read</small>` : '';
+  const partial = r => r.senders_from_hub ? '<small>Builder Hub count</small>' : r.state === 'active' && r.senders30 != null && r.senders_days < 30 ? `<small>${r.senders_days} of 30 days read</small>` : '';
 
   // ---------------------------------------------------------------- time series
   // agg: how days become ISO weeks. sum for flows, mean for daily distinct counts.
@@ -32,7 +32,7 @@
     tx: { file: 'activity', title: 'Transactions', unit: 'count', series: [{ k: 'l1_all', label: 'All L1s with public data', color: '--s1', agg: 'sum' }, { k: 'l1_long', label: 'L1s with full history', color: '--s3', agg: 'sum' }, { k: 'cchain', label: 'C-Chain', color: '--s2', agg: 'sum' }, { k: 'gunz', label: 'GUNZ (legacy subnet)', color: '--s9', agg: 'sum' }],
       def: 'Transactions in blocks per UTC day, successful and failed. "All L1s with public data" starts on the first day for which every large L1 could be read.', notes: () => `"L1s with full history" leaves out ${esc(D.summary.coverage.short_history.join(' and ') || 'no chain')}, whose older blocks were not read. Chains that stopped before today and have no public source are missing from the past.`, src: 'Builder Hub, Routescan and blocks read from each public RPC' },
     senders: { file: 'activity', title: 'Daily senders, summed over chains', unit: 'count', series: [{ k: 'l1_senders', label: 'L1s, summed', color: '--s1', agg: 'mean' }, { k: 'c_senders', label: 'C-Chain', color: '--s2', agg: 'mean' }],
-      def: 'Distinct addresses that sent a transaction on each chain that day, added over L1s.', notes: () => 'Not unique across chains: an address that sends on two L1s counts twice. Addresses are not people. Weekly view is the average day.' + (D.summary.coverage.senders_left_out.length ? ` ${esc(D.summary.coverage.senders_left_out.join(' and '))} is left out until enough of its days have been read.` : ''), src: 'Blocks read from each public RPC; Builder Hub for Dexalot and the C-Chain; the Avalanche metrics API for older Henesys days' },
+      def: 'Distinct addresses that sent a transaction on each chain that day, added over L1s.', notes: () => 'Not unique across chains: an address that sends on two L1s counts twice. Addresses are not people. Weekly view is the average day.' + (D.summary.coverage.senders_left_out.length ? ` ${esc(D.summary.coverage.senders_left_out.join(' and '))} is left out until enough of its days have been read.` : ''), src: 'Blocks read from each public RPC; Builder Hub for Dexalot and the C-Chain' },
     fees_l1: { file: 'fees', title: 'L1 validator fees', unit: 'cur', endKey: 'l1_last', bars: true, series: [{ k: 'l1', usd: 'l1_usd', label: 'L1 validator fees', color: '--s1', agg: 'sum' }],
       def: 'AVAX charged to L1 validators by the P-Chain. The fee is burned.', notes: () => 'Single source. This feed runs about a month late and its newest day is partial, so that day is left out. USD uses the AVAX close of the same day.', src: 'Builder Hub primary network feed' },
     fees_c: { file: 'fees', title: 'C-Chain fees, for comparison', unit: 'cur', bars: true, series: [{ k: 'c', usd: 'c_usd', label: 'C-Chain fees', color: '--s2', agg: 'sum' }],
@@ -313,7 +313,8 @@
     if (c.short_history.length) g.push(`${c.short_history.map(esc).join(' and ')}: older blocks were not read, so totals over all L1s start on ${c.l1_total_from}.`);
     if (c.single_source.length) g.push(`Single source, no second reading available: ${c.single_source.map(esc).join(', ')}.`);
     if (c.senders_left_out.length) { const r = D.chains.rows.find(x => x.name === c.senders_left_out[0]); g.push(`${esc(c.senders_left_out.join(' and '))}: no public source publishes its recent daily senders, so its blocks are being read day by day (${r ? r.senders_days : 0} of the last 30 so far). Its average uses the days read, and it is left out of the summed sender total.`); }
-    g.push('Dexalot senders come from Builder Hub, whose count can be broader than transaction senders. For all other L1s with a public node, senders are counted from blocks.');
+    const hub = D.chains.rows.filter(r => r.senders_from_hub).map(r => esc(r.name));
+    if (hub.length) g.push(`Builder Hub is the source of senders for ${hub.join(', ')} and the C-Chain. Its count can be broader than transaction senders. For every other chain in the table, senders are counted from blocks.`);
     g.push(`Validator counts and balances per L1 have no public history. This site stores one snapshot a day since ${s.archive_from}.`);
     g.push('L1 validator fee history is one feed that runs about a month late. The current daily figure is validators times the P-Chain fee price.');
     $('#gaps').innerHTML = g.map(t => `<li>${t}</li>`).join('');
