@@ -260,6 +260,25 @@ class BlockCount(unittest.TestCase):
             self.assertEqual(len(out), 3)
 
 
+class ScanOrder(unittest.TestCase):
+    def test_recent_days_of_every_chain_come_before_old_days(self):
+        chains = [{"chain_id": 1, "name": "big", "rpc": "https://h/1", "scan_from": "2026-01-01", "dense": True},
+                  {"chain_id": 2, "name": "small", "rpc": "https://h/2", "scan_from": "2026-01-01"},
+                  {"chain_id": 3, "name": "down", "rpc": "https://h/3", "scan_from": "2026-01-01"}]
+        seen = []
+
+        def update(c, cache, start, end, log=None, budget_s=None):
+            seen.append((c["name"], start, budget_s is None))
+            if c["name"] == "down":
+                raise FetchError("429")
+        with mock.patch.object(B, "rpc", side_effect=lambda u, *a, **k: hex(int(u[-1]))), mock.patch.object(B.blockscan, "update", side_effect=update), \
+                mock.patch.object(B.blockscan, "load", return_value={}), mock.patch.object(B, "log"):
+            days, errors = B.scan_all(chains, END, None)
+        self.assertEqual(seen, [("small", "2026-03-29", True), ("down", "2026-03-29", True), ("big", "2026-03-29", True),
+                                ("small", "2026-01-01", False), ("big", "2026-01-01", False)])
+        self.assertEqual((list(errors), set(days)), (["down"], {"1", "2", "3"}))
+
+
 class BuilderHub(unittest.TestCase):
     def test_an_empty_series_is_asked_for_alone(self):
         full = {"last_updated": 1, "txCount": {"data": []}, "activeSenders": {"daily": {"data": [{"date": END, "value": 1}]}},

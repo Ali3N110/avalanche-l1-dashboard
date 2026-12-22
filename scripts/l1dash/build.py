@@ -27,7 +27,8 @@ MAJOR_SHARE = 0.01            # a chain with at least this share of L1 transacti
 MAX_LAG = 2                   # days the whole page may lag behind the last complete day before the run fails
 SERIES = {"l1_tx": "L1 transactions", "l1_senders": "L1 senders", "c_tx": "C-Chain transactions",
           "c_senders": "C-Chain senders", "c_fees": "C-Chain fees", "gunz_tx": "GUNZ transactions"}
-SCAN_BUDGET_S = 4500          # per chain: no new day is started after this, so one slow node cannot hold the run
+SCAN_BUDGET_S = 3600          # per host: no older day is started after this, so one slow node cannot hold the run
+RECENT_DAYS = 3               # days read first for every chain, before older gaps are filled
 
 
 def log(*a):
@@ -51,17 +52,26 @@ def scan_all(chains, lcd, now):
     days, errors = {}, {}
 
     def run(group):
-        # Light chains first, so a node that asks us to pause during a heavy chain does not cost the others their day.
-        for c in sorted(group, key=lambda c: bool(c.get("dense"))):
-            cid = str(c["chain_id"])
-            try:
-                got = int(rpc(c["rpc"], "eth_chainId", [], tries=3, timeout=30), 16)
-                A.need(got == c["chain_id"], f"RPC answers as chain {got}, expected {cid}")
-                blockscan.update(c, os.path.join(CACHE, "rpc"), c["scan_from"], lcd, log=log, budget_s=c.get("budget_s", SCAN_BUDGET_S))
-            except Exception as e:  # noqa: BLE001 (a missing chain is judged later by its share)
-                errors[c["name"]] = f"{type(e).__name__}: {str(e)[:200]}"
-                log("scan failed", c["name"], errors[c["name"]])
-            days[cid] = blockscan.load(os.path.join(CACHE, "rpc"), cid)
+        # First the recent days of every chain on this host, light chains first. Older days only with the time left.
+        t0 = time.time()
+        group = sorted(group, key=lambda c: bool(c.get("dense")))
+        for recent in (True, False):
+            for c in group:
+                left = SCAN_BUDGET_S - (time.time() - t0)
+                if c["name"] in errors or (not recent and left <= 0):
+                    continue
+                try:
+                    if recent:
+                        got = int(rpc(c["rpc"], "eth_chainId", [], tries=3, timeout=30), 16)
+                        A.need(got == c["chain_id"], f"RPC answers as chain {got}, expected {c['chain_id']}")
+                    start = max(c["scan_from"], S.add_days(lcd, -(RECENT_DAYS - 1))) if recent else c["scan_from"]
+                    blockscan.update(c, os.path.join(CACHE, "rpc"), start, lcd, log=log,
+                                     budget_s=None if recent else min(left, c.get("budget_s", left)))
+                except Exception as e:  # noqa: BLE001 (a missing chain is judged later by its share)
+                    errors[c["name"]] = f"{type(e).__name__}: {str(e)[:200]}"
+                    log("scan failed", c["name"], errors[c["name"]])
+        for c in group:
+            days[str(c["chain_id"])] = blockscan.load(os.path.join(CACHE, "rpc"), c["chain_id"])
 
     with ThreadPoolExecutor(max(1, len(hosts))) as ex:
         list(ex.map(run, hosts.values()))
@@ -450,7 +460,7 @@ def build(now):
     snd_set = [r for r in l1 if r["name"] not in snd_out]
     snd_from = max([contiguous_from(r["senders"], end) for r in major if r["name"] not in snd_out] + [START])
     short = [r["name"] for r in l1 if contiguous_from(r["tx"], end) > START and r in major]
-    long_ = [r for r in l1 if r["name"] not in short]
+    long_ = [r for r in l1 if contiguous_from(r["tx"], end) == START]
     l1_tx, l1_snd = total(l1, "tx", all_from, end), total(snd_set, "senders", snd_from, end)
     long_tx = total(long_, "tx", START, end)
     gunz = next((r for r in recs if r["legacy"]), None)
