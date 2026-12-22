@@ -48,15 +48,15 @@ class Report:
                   mean_abs_diff_pct=None if not rows else round(sum(r[3] for r in rows) / len(rows), 4),
                   first_over=[{"date": r[0], "a": r[1], "b": r[2], "diff_pct": round(r[3], 3)} for r in over[:10]])
 
-    def sanity_nonneg(self, cid, s):
+    def sanity_nonneg(self, cid, s, name=None):
         neg = [(d, v) for d, v in s.items() if v is not None and v < 0]
-        self._add(f"{cid}_nonneg", f"{cid}: no negative values", "pass" if not neg else "fail", detail=str(neg[:5]))
+        self._add(f"{cid}_nonneg", f"{name or cid}: no negative values", "pass" if not neg else "fail", detail=str(neg[:5]))
 
-    def flag_jumps(self, cid, s, factor=10.0):
+    def flag_jumps(self, cid, s, name=None, factor=10.0):
         j = S.jumps(s, factor=factor)
         recent = [x for x in j if x[0] >= S.add_days(self.last_day, -30)]
         # A 10x move inside the last 30 days blocks publishing until a human looks; older ones are history.
-        self._add(f"{cid}_jumps", f"{cid}: day-over-day moves above {factor:g}x", "fail" if recent else ("warn" if j else "pass"),
+        self._add(f"{cid}_jumps", f"{name or cid}: day-over-day moves above {factor:g}x", "fail" if recent else ("warn" if j else "pass"),
                   detail=f"{len(j)} total, recent={recent[:3]}, first={j[:3]}")
 
     def failed(self):

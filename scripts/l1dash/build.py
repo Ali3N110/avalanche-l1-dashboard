@@ -25,6 +25,8 @@ START = "2024-12-16"          # Avalanche9000 (ACP-77) activation day: the first
 CCHAIN = "43114"
 MAJOR_SHARE = 0.01            # a chain with at least this share of L1 transactions or senders may not be missing
 MAX_LAG = 2                   # days the whole page may lag behind the last complete day before the run fails
+SERIES = {"l1_tx": "L1 transactions", "l1_senders": "L1 senders", "c_tx": "C-Chain transactions",
+          "c_senders": "C-Chain senders", "c_fees": "C-Chain fees", "gunz_tx": "GUNZ transactions"}
 SCAN_BUDGET_S = 4500          # per chain: no new day is started after this, so one slow node cannot hold the run
 
 
@@ -339,7 +341,7 @@ def validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series):
         rs = d["routescan"].get(r["evm"], {})
         rs = M.fill_known_zeros(rs, S.add_days(end, -34), min(max(rs), end)) if rs else {}
         if r["hub_tx"] and scan:
-            second(r["name"], "block count", S.cut(M.fill_known_zeros(r["hub_tx"], START, max(r["hub_tx"])), end), scan, 0.5, hard)
+            second(r["name"], "Block count", S.cut(M.fill_known_zeros(r["hub_tx"], START, max(r["hub_tx"])), end), scan, 0.5, hard)
         own = r["hub_tx"] and r["tx"] or scan      # never compare Routescan with days that came from Routescan
         if rs and own:
             second(r["name"], "Routescan", own, rs, 1.0, hard)
@@ -369,10 +371,10 @@ def validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series):
 
     # Sanity
     for k in ("l1_tx", "l1_senders", "c_tx", "c_senders", "c_fees", "gunz_tx"):
-        rep.sanity_nonneg(k, series[k])
-        rep.require(f"{k}_no_gaps", f"{k}: no missing day", not S.gaps(series[k]), str(S.gaps(series[k])[:5]))
+        rep.sanity_nonneg(k, series[k], SERIES[k])
+        rep.require(f"{k}_no_gaps", f"{SERIES[k]}: no missing day", not S.gaps(series[k]), str(S.gaps(series[k])[:5]))
         if k != "l1_senders":
-            rep.flag_jumps(k, series[k])
+            rep.flag_jumps(k, series[k], SERIES[k])
     # A 10x move in the sender total is accepted only when the chain behind it was read block by block on both days.
     l1 = [r for r in recs if not r["legacy"] and r["senders"]]
     for day, a, b in S.jumps(S.cut(series["l1_senders"], end, S.add_days(end, -30))):
@@ -489,7 +491,7 @@ def build(now):
 
     # Headline numbers
     conc = {"tx": M.concentration({r["name"]: r["tx30"] for r in rows if not r["legacy"]}),
-            "senders": M.concentration({r["name"]: (r["senders30"] or 0) * 30 for r in rows if not r["legacy"]})}
+            "senders": M.concentration({r["name"]: (r["senders30"] or 0) * 30 for r in rows if not r["legacy"] and r["name"] not in snd_out})}
     p_end = S.add_days(end, -30)
     if all_from <= S.add_days(end, -59):
         conc["tx_prev"] = M.concentration({r["name"]: M.known_sum(r["tx"], p_end, 30)[0] for r in l1})

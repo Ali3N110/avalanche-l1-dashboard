@@ -40,7 +40,7 @@
     icm: { file: 'icm', title: 'ICM messages on the C-Chain', unit: 'count', series: [{ k: 'in', label: 'Received', color: '--s1', agg: 'sum' }, { k: 'out', label: 'Sent', color: '--s2', agg: 'sum' }],
       def: 'Interchain messages delivered to and sent from the C-Chain.', notes: () => 'L1 to L1 messages are not included.', src: 'Builder Hub, checked against Teleporter contract logs' },
     ops: { file: 'validators', path: 'ops', title: 'Top-ups and disabled validators', unit: 'count', fixed: true, series: [{ k: 'topUp', label: 'Balance top-ups', color: '--s1', agg: 'sum' }, { k: 'disable', label: 'Validators disabled', color: '--s2', agg: 'sum' }],
-      def: 'P-Chain operations on L1 validators per UTC day, whole network.', notes: () => 'The source keeps about 30 days. This site stores each day, so the history grows from 2026-11-23.', src: 'Builder Hub P-Chain feed' },
+      def: 'P-Chain operations on L1 validators per UTC day, whole network.', notes: () => `The source keeps about 30 days. This site stores each day, so the history grows from ${D.validators.ops.dates[0]}.`, src: 'Builder Hub P-Chain feed' },
   };
   const unitOf = spec => spec.unit === 'cur' ? S.cur : spec.unit;
   const col = (b, k) => { if (!Array.isArray(b[k])) throw new Error('missing column ' + k); return b[k]; };
@@ -180,7 +180,7 @@
     const two = (x, y) => `<span class="sub">30D ${chg(x)}, 7D ${chg(y)}</span>`;
     const hist = v.d30 != null ? `30D ${diff(v.value, v.value - v.d30)}, 7D ${diff(v.value, v.value - v.d7)}` : v.d7 != null ? `7D ${diff(v.value, v.value - v.d7)}, history since ${v.since}` : `Daily history starts ${v.since}`;
     $('#kpis').innerHTML = [
-      [`L1s with ${s.threshold}+ senders a day`, a.value == null ? NA : a.value, `<span class="sub">30D ${diff(a.value, a.ago30)}, 7D ${diff(a.value, a.ago7)}</span>`],
+      [`L1s with ${s.threshold}+ senders a day`, a.value == null ? `${s.funnel.with_users}+` : a.value, `<span class="sub">30D ${diff(a.value, a.ago30)}, 7D ${diff(a.value, a.ago7)}</span>${a.value == null ? `<span class="sub">A minimum: ${out ? esc(out) : 'one chain'} is not fully read</span>` : ''}`],
       ['L1 transactions, last 30 days', num(t.tx30), two(t.change30, t.change7) + `<span class="sub">C-Chain: ${num(k.c.tx30)}</span>`],
       ['Daily senders summed over L1s, not unique', num(k.senders.avg30), two(k.senders.change30, k.senders.change7) + `<span class="sub">C-Chain: ${num(k.c.senders30)}${out ? `. Without ${esc(out)}` : ''}</span>`],
       ['Active L1 validators', int.format(v.value), `<span class="sub">${hist}</span>`],
@@ -190,7 +190,7 @@
 
   // Leaderboard
   const T = { key: 'tx30', dir: -1, all: false };
-  const COLS = [['name', 'Chain', 'l'], ['tx30', 'Transactions, 30D'], ['tx30_change', '30D change'], ['senders30', 'Daily senders'], ['tx_per_sender', 'Tx per sender'], ['validators', 'Validators'], ['category', 'Category', 'l'], ['state', 'State', 'l'], ['second_diff', 'Second source', 'l']];
+  const COLS = [['name', 'Chain', 'l'], ['tx30', 'Transactions, 30D'], ['tx30_change', '30D change'], ['senders30', 'Daily senders'], ['tx_per_sender', 'Tx per sender'], ['validators', 'Validators'], ['category', 'Category', 'l'], ['state', 'State', 'l'], ['second_diff', 'Second source, gap', 'l']];
   function boardRows() {
     const q = $('#q').value.trim().toLowerCase(), c = $('#cat').value, st = $('#state').value;
     const rs = D.chains.rows.filter(r => (!q || r.name.toLowerCase().includes(q)) && (!c || r.category === c) && (!st || r.state === st));
@@ -200,7 +200,7 @@
   function board() {
     const rs = boardRows(), n = T.all ? rs.length : 15;
     $('#board').innerHTML = `<thead><tr>${COLS.map(([k, t, l]) => `<th scope="col" class="${l || ''}"${T.key === k ? ` aria-sort="${T.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-k="${k}">${t}</button></th>`).join('')}</tr></thead><tbody>` +
-      (rs.slice(0, n).map(r => `<tr><td>${esc(r.name)}${r.legacy ? '<small>Legacy subnet, not in L1 totals</small>' : ''}</td><td>${num(r.tx30)}</td><td>${chg(r.tx30_change)}</td><td>${partial(r)}${num(r.senders30)}</td><td>${num(r.tx_per_sender)}</td><td>${r.validators}</td><td class="l">${esc(r.category)}</td><td class="l"><span class="st ${kind(r)}">${label(r)}</span></td><td class="l">${r.state !== 'active' ? '' : r.second_source ? `${esc(r.second_source.replace(', 30 days', ''))}, ${r.second_diff.toFixed(2)}% off` : 'Single source'}</td></tr>`).join('') || '<tr><td colspan="9">No chain matches these filters</td></tr>') + '</tbody>';
+      (rs.slice(0, n).map(r => `<tr><td>${esc(r.name)}${r.legacy ? '<small>Legacy subnet, not in L1 totals</small>' : ''}</td><td>${num(r.tx30)}</td><td>${chg(r.tx30_change)}</td><td>${partial(r)}${num(r.senders30)}</td><td>${num(r.tx_per_sender)}</td><td>${r.validators}</td><td class="l">${esc(r.category)}</td><td class="l"><span class="st ${kind(r)}">${label(r)}</span></td><td class="l">${r.state !== 'active' ? '' : r.second_source ? `<span title="${esc(r.second_source)} compared">${esc(r.second_source.split(',')[0])}, ${r.second_diff.toFixed(2)}%</span>` : 'Single source'}</td></tr>`).join('') || '<tr><td colspan="9">No chain matches these filters</td></tr>') + '</tbody>';
     const m = $('#more'); m.hidden = rs.length <= 15; m.textContent = T.all ? 'Show the first 15' : `Show all ${rs.length} chains`;
     done('board');
   }
@@ -215,7 +215,8 @@
   }
 
   function conc() {
-    const c = D.summary.concentration, l1 = D.chains.rows.filter(r => !r.legacy && r.tx30), pick = [];
+    const c = D.summary.concentration, out = D.summary.coverage.senders_left_out, pick = [];
+    const l1 = D.chains.rows.filter(r => !r.legacy && r.tx30).map(r => out.includes(r.name) ? { ...r, senders30: null } : r);
     const by = k => [...l1].sort((a, b) => (b[k] || 0) - (a[k] || 0));
     [...by('tx30').slice(0, 5), ...by('senders30').slice(0, 5)].forEach(r => { if (!pick.includes(r.name) && pick.length < 8) pick.push(r.name); });
     const colour = n => `var(--s${pick.indexOf(n) + 1})`;
@@ -226,7 +227,7 @@
         <div class="bar">${top.map(r => seg(r.name, r[k], colour(r.name))).join('')}${rest > 0 ? seg('All other L1s', rest, 'var(--s9)') : ''}</div>
         <div class="key">${top.map(r => `<span><i style="background:${colour(r.name)}"></i>${esc(r.name)} ${(r[k] / tot * 100).toFixed(1)}%</span>`).join('')}<span><i style="background:var(--s9)"></i>Others ${(rest / tot * 100).toFixed(1)}%</span></div></div>`;
     };
-    $('#conc').innerHTML = bar('tx30', 'Transactions', c.tx, c.tx_prev) + bar('senders30', 'Daily senders, summed', c.senders);
+    $('#conc').innerHTML = bar('tx30', 'Transactions', c.tx, c.tx_prev) + bar('senders30', `Daily senders, summed${out.length ? `, without ${esc(out.join(' and '))}` : ''}`, c.senders);
     done('conc');
   }
 
@@ -310,8 +311,8 @@
     $('#fees-lede').textContent = `L1 validators now burn about ${num(f.rate_day)} AVAX a day (${fmt(f.rate_day_usd, 'usd')}). The C-Chain burned ${num(f.c_day)} AVAX a day on average over the last 30 days${f.c_peak[0] > 5 * f.c_median ? `, lifted by ${num(f.c_peak[0])} AVAX on ${f.c_peak[1]} alone (median day: ${num(f.c_median)} AVAX)` : ''}. Since December 2024, L1 validator fees add up to ${int.format(f.l1_total)} AVAX, through ${f.l1_through}.`;
     g.push(`${s.funnel.no_data} L1s with active validators have no public RPC, explorer or index that could be read. Their activity is unknown.`);
     if (c.short_history.length) g.push(`${c.short_history.map(esc).join(' and ')}: older blocks were not read, so totals over all L1s start on ${c.l1_total_from}.`);
-    if (c.single_source.length) g.push(`Single source, counted from blocks of one public node with no second reading: ${c.single_source.map(esc).join(', ')}.`);
-    if (c.senders_left_out.length) { const r = D.chains.rows.find(x => x.name === c.senders_left_out[0]); g.push(`${esc(c.senders_left_out.join(' and '))}: no public source publishes its daily senders after 2026-11-19, so its blocks are being read day by day (${r ? r.senders_days : 0} of the last 30 so far). Its average uses the days read, and it is left out of the summed sender total.`); }
+    if (c.single_source.length) g.push(`Single source, no second reading available: ${c.single_source.map(esc).join(', ')}.`);
+    if (c.senders_left_out.length) { const r = D.chains.rows.find(x => x.name === c.senders_left_out[0]); g.push(`${esc(c.senders_left_out.join(' and '))}: no public source publishes its recent daily senders, so its blocks are being read day by day (${r ? r.senders_days : 0} of the last 30 so far). Its average uses the days read, and it is left out of the summed sender total.`); }
     g.push('Dexalot senders come from Builder Hub, whose count can be broader than transaction senders. For all other L1s with a public node, senders are counted from blocks.');
     g.push(`Validator counts and balances per L1 have no public history. This site stores one snapshot a day since ${s.archive_from}.`);
     g.push('L1 validator fee history is one feed that runs about a month late. The current daily figure is validators times the P-Chain fee price.');

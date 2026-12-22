@@ -107,7 +107,10 @@ td small{color:var(--muted);font-size:12px;margin:0 8px}
 .latest i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
 .plot{min-height:244px}
 details{margin-top:8px;font-size:13px;color:var(--muted)}
-summary{cursor:pointer;display:inline-block;padding:4px 0}
+summary{cursor:pointer;display:inline-block;padding:4px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-block;width:14px;color:var(--muted)}
+details[open] summary::before{content:"-"}
 details p{margin:4px 0 8px;max-width:840px}
 details b{color:var(--text);font-weight:600}
 .tools{display:flex;justify-content:space-between;align-items:start;gap:12px}

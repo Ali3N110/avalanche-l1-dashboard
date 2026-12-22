@@ -50,7 +50,7 @@ Rules that follow from these:
 
 ### Counting from blocks
 
-For each UTC day the pipeline finds the first and last block by timestamp, reads every block in between with its transactions, counts transactions and distinct `from` addresses, and checks that each block's `parentHash` matches the block before it. A day is stored only when no block is missing. Results are cached in `data/cache/rpc`. Requests stay under a rate cap per chain, and a node's request to pause is respected.
+For each UTC day the pipeline finds the first and last block by timestamp, reads every block in between with its transactions, counts transactions and distinct `from` addresses, and checks that each block's `parentHash` matches the block before it. A day is stored only when no block is missing. Results are cached in `data/cache/rpc`. Chains on the same host are read one after another under a rate cap, and a node's request to pause is respected.
 
 ## Validation
 
@@ -70,7 +70,7 @@ The page then says that it shows older data. New data is also held back when any
 ## Limits
 
 - L1s with active validators but no public data: their activity is unknown.
-- Henesys: no public source publishes its daily senders after 2026-11-19. Its blocks are read day by day, so its average uses the days read so far, which the table states. It is left out of the summed sender total until 60 days are complete.
+- Henesys: no public source publishes its daily senders after 2026-11-19 (checked 2026-12-22). Its blocks are read day by day, so its average uses the days read so far, which the table states. It is left out of the summed sender total until 60 days are complete.
 - Apertum and OmniCoin blocks are read from 2026-10-21. Totals over all L1s start there. The longer line on the chart leaves these two out.
 - Some small chains have a single source: blocks from one public node. The page names them.
 - Builder Hub's sender count can be broader than transaction senders. For Dinari it was 281 against 131 from blocks on 2026-12-21.
