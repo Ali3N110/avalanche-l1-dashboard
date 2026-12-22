@@ -1,0 +1,70 @@
+name: Refresh data
+
+on:
+  schedule:
+    - cron: "41 3 * * *"   # 03:41 UTC daily, after Builder Hub has rolled up the previous day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests
+        run: python -m unittest tests.test_pipeline -v
+
+      - name: Build and validate data
+        id: build
+        run: |
+          set +e
+          python scripts/build_data.py
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # New data goes live only if every block of the page can read and draw it.
+      - name: Check the page against the new data
+        id: page
+        if: steps.build.outputs.code == '0'
+        run: |
+          set +e
+          python -m unittest tests.test_frontend_contract -v && python scripts/check_render.py
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ $code -ne 0 ]; then
+            git checkout -- data ':!data/cache'
+            git clean -fdq data -e cache
+          fi
+          exit 0
+
+      # Block counts that were already read are kept even when a later step failed.
+      - name: Commit data when it changed
+        run: |
+          git config user.name "l1-dashboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "data: refresh $(date -u +%Y-%m-%d) (exit ${{ steps.build.outputs.code }})"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Fail the run if the build or a check failed
+        if: steps.build.outputs.code != '0' || steps.page.outputs.code != '0'
+        run: |
+          echo "::error::build exit ${{ steps.build.outputs.code }}, page check exit ${{ steps.page.outputs.code }}. The last good data stays live. See data/health.json and data/validation_failed.json."
+          exit 1
