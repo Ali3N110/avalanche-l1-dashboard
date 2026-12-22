@@ -15,7 +15,8 @@ A static page and a Python pipeline (standard library only). A GitHub Action ref
 | Active validator | A registered L1 validator with a prepaid balance above zero |
 | L1 with transactions | At least one transaction in the last 30 complete UTC days in a public source |
 | Daily senders | Distinct addresses that sent a transaction on one chain in one UTC day |
-| Active | 100 or more daily senders on average over 30 days |
+| Active | 100 or more daily senders on average over 30 days, confirmed from blocks. A day that was not read counts as zero here |
+| Not confirmed | The average reaches 100, or is unknown, but too few blocks were read to confirm it |
 | Low activity | Transactions, but fewer than 100 daily senders |
 | Inactive | Every day was read and none had a transaction |
 | No public data | No public RPC, explorer or index could be read |

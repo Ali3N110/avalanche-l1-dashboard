@@ -22,9 +22,9 @@
   const dOf = ts => new Date(ts * 1000).toISOString().slice(0, 10);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const chg = p => bad(p) ? `<span>${NA}</span>` : `<span class="${p >= 0.05 ? 'up' : p <= -0.05 ? 'down' : ''}">${pct(p, Math.abs(p) < 10 ? 1 : 0)}</span>`;
-  const kind = r => r.state === 'active' ? (r.senders30 >= D.summary.threshold ? 'users' : 'tx') : r.state;
-  const label = r => r.state === 'active' && r.senders30 == null ? 'Senders not read' : { users: 'Active', tx: 'Low activity', zero: 'Confirmed zero', nodata: 'No public data' }[kind(r)];
-  const partial = r => r.senders_from_hub ? '<small>Builder Hub count</small>' : r.state === 'active' && r.senders30 != null && r.senders_days < 30 ? `<small>${r.senders_days} of 30 days read</small>` : '';
+  const kind = r => r.state === 'active' ? (r.senders_min >= D.summary.threshold ? 'users' : r.senders30 == null || r.senders30 >= D.summary.threshold ? 'maybe' : 'tx') : r.state;
+  const label = r => r.state === 'active' && r.senders30 == null ? 'Senders not read' : { users: 'Active', maybe: 'Not confirmed', tx: 'Low activity', zero: 'Confirmed zero', nodata: 'No public data' }[kind(r)];
+  const partial = r => r.senders_from_hub ? '<small title="Builder Hub count, can be broader than transaction senders">Hub count</small>' : r.state === 'active' && r.senders30 != null && r.senders_days < 30 ? `<small>${r.senders_days} of 30 days</small>` : '';
 
   // ---------------------------------------------------------------- time series
   // agg: how days become ISO weeks. sum for flows, mean for daily distinct counts.
@@ -157,17 +157,17 @@
     const steps = [[f.l1s, 'L1s launched (converted on the P-Chain)', `<i style="width:100%;background:var(--s9)"></i>`],
       [f.with_validators, 'With at least one active validator', `<i style="width:${w(f.with_validators)};background:var(--s9)"></i>`],
       [f.with_tx, 'With transactions, at least', `<i style="width:${w(f.with_tx)};background:var(--soft)"></i>${gap}`],
-      [f.with_users, `With ${s.threshold}+ senders a day, at least`, `<i style="width:${w(f.with_users)};background:var(--s1)"></i>${gap}`]];
+      [f.with_users, `With ${s.threshold}+ senders a day, at least`, `<i style="width:${w(f.with_users)};background:var(--s1)"></i>${f.unconfirmed ? `<i class="maybe" style="width:${w(f.unconfirmed)}" data-tip="Not confirmed|${f.unconfirmed} L1s"></i>` : ''}${gap}`]];
     $('#funnel').innerHTML = steps.map(([n, t, b]) => `<div class="step"><span class="n">${int.format(n)}</span><span class="t">${t}</span><div class="bar">${b}</div></div>`).join('');
-    const z = f.sensitivity;
-    $('#funnel-note').innerHTML = `Striped: ${f.no_data} L1s with validators but no public data. ${f.confirmed_zero} L1s have a confirmed zero. With a threshold of 50 senders the last step would be ${z['50']}, with 1,000 it would be ${z['1000']}.`;
-    const l1 = D.chains.rows.filter(r => !r.legacy && r.validators > 0), order = ['users', 'tx', 'zero', 'nodata'];
+    const z = f.sensitivity, mb = D.chains.rows.filter(r => !r.legacy && r.validators > 0 && kind(r) === 'maybe').map(r => esc(r.name));
+    $('#funnel-note').innerHTML = `Striped: ${f.no_data} L1s with validators but no public data. ${f.confirmed_zero} L1s have a confirmed zero. ${mb.length ? `Outlined: ${mb.join(', ')} may reach ${s.threshold} senders, but not enough of their blocks have been read to confirm it. ` : ''}With a threshold of 50 senders the last step would be at least ${z['50']}, with 1,000 at least ${z['1000']}.`;
+    const l1 = D.chains.rows.filter(r => !r.legacy && r.validators > 0), order = ['users', 'maybe', 'tx', 'zero', 'nodata'];
     l1.sort((a, b) => order.indexOf(kind(a)) - order.indexOf(kind(b)) || (b.tx30 || 0) - (a.tx30 || 0));
     const cells = l1.map(r => `<i class="${kind(r)}" data-tip="${esc(r.name)}|${r.state === 'nodata' ? 'No public data' : r.state === 'zero' ? 'Confirmed zero transactions' : `${num(r.tx30)} transactions, ${num(r.senders30)} senders a day`}"></i>`);
     const rest = f.l1s - l1.length;
     $('#field').innerHTML = cells.join('') + '<i data-tip="No active validator"></i>'.repeat(rest);
-    $('#field').setAttribute('aria-label', `${f.l1s} L1s: ${f.with_users} with ${s.threshold} or more daily senders, ${f.with_tx - f.with_users} with fewer, ${f.confirmed_zero} confirmed zero, ${f.no_data} without public data, ${rest} without an active validator`);
-    $('#field-key').innerHTML = [['users', `${s.threshold}+ senders a day`, f.with_users], ['tx', 'Fewer senders', f.with_tx - f.with_users], ['zero', 'Confirmed zero', f.confirmed_zero], ['nodata', 'No public data', f.no_data], ['', 'No active validator', rest]].map(([c, t, n]) => `<span class="st ${c}">${t}: ${n}</span>`).join('');
+    $('#field').setAttribute('aria-label', `${f.l1s} L1s: ${f.with_users} with ${s.threshold} or more daily senders, ${f.unconfirmed} not confirmed, ${f.with_tx - f.with_users - f.unconfirmed} with fewer, ${f.confirmed_zero} confirmed zero, ${f.no_data} without public data, ${rest} without an active validator`);
+    $('#field-key').innerHTML = [['users', `${s.threshold}+ senders a day`, f.with_users], ...(f.unconfirmed ? [['maybe', `May reach ${s.threshold}, not confirmed`, f.unconfirmed]] : []), ['tx', 'Fewer senders', f.with_tx - f.with_users - f.unconfirmed], ['zero', 'Confirmed zero', f.confirmed_zero], ['nodata', 'No public data', f.no_data], ['', 'No active validator', rest]].map(([c, t, n]) => `<span class="st ${c}">${t}: ${n}</span>`).join('');
     $('#findings').innerHTML = s.findings.map(t => `<li>${esc(t)}</li>`).join('');
     $('#through').textContent = s.end;
     done('funnel');
@@ -180,7 +180,7 @@
     const two = (x, y) => `<span class="sub">30D ${chg(x)}, 7D ${chg(y)}</span>`;
     const hist = v.d30 != null ? `30D ${diff(v.value, v.value - v.d30)}, 7D ${diff(v.value, v.value - v.d7)}` : v.d7 != null ? `7D ${diff(v.value, v.value - v.d7)}, history since ${v.since}` : `Daily history starts ${v.since}`;
     $('#kpis').innerHTML = [
-      [`L1s with ${s.threshold}+ senders a day`, a.value == null ? `${s.funnel.with_users}+` : a.value, `<span class="sub">30D ${diff(a.value, a.ago30)}, 7D ${diff(a.value, a.ago7)}</span>${a.value == null ? `<span class="sub">A minimum: ${out ? esc(out) : 'one chain'} is not fully read</span>` : ''}`],
+      [`L1s with ${s.threshold}+ senders a day`, a.value == null ? `${s.funnel.with_users}+` : a.value, `<span class="sub">30D ${diff(a.value, a.ago30)}, 7D ${diff(a.value, a.ago7)}</span>${a.value == null ? `<span class="sub">A minimum: ${s.funnel.unconfirmed ? `${s.funnel.unconfirmed} more not confirmed` : 'some days are not read'}</span>` : ''}`],
       ['L1 transactions, last 30 days', num(t.tx30), two(t.change30, t.change7) + `<span class="sub">C-Chain: ${num(k.c.tx30)}</span>`],
       ['Daily senders summed over L1s, not unique', num(k.senders.avg30), two(k.senders.change30, k.senders.change7) + `<span class="sub">C-Chain: ${num(k.c.senders30)}${out ? `. Without ${esc(out)}` : ''}</span>`],
       ['Active L1 validators', int.format(v.value), `<span class="sub">${hist}</span>`],
@@ -190,11 +190,11 @@
 
   // Leaderboard
   const T = { key: 'tx30', dir: -1, all: false };
-  const COLS = [['name', 'Chain', 'l'], ['tx30', 'Transactions, 30D'], ['tx30_change', '30D change'], ['senders30', 'Daily senders'], ['tx_per_sender', 'Tx per sender'], ['validators', 'Validators'], ['category', 'Category', 'l'], ['state', 'State', 'l'], ['second_diff', 'Second source, gap', 'l']];
+  const COLS = [['name', 'Chain', 'l'], ['tx30', 'Transactions, 30D'], ['tx30_change', '30D change'], ['senders30', 'Daily senders'], ['tx_per_sender', 'Tx per sender'], ['validators', 'Validators'], ['category', 'Category', 'l'], ['state', 'State', 'l'], ['second_diff', 'Second source', 'l']];
   function boardRows() {
     const q = $('#q').value.trim().toLowerCase(), c = $('#cat').value, st = $('#state').value;
     const rs = D.chains.rows.filter(r => (!q || r.name.toLowerCase().includes(q)) && (!c || r.category === c) && (!st || r.state === st));
-    const k = T.key, val = r => k === 'state' ? ['users', 'tx', 'zero', 'nodata'].indexOf(kind(r)) : r[k];
+    const k = T.key, val = r => k === 'state' ? ['users', 'maybe', 'tx', 'zero', 'nodata'].indexOf(kind(r)) : r[k];
     return rs.sort((a, b) => { const x = val(a), y = val(b); if (x == null || y == null) return x == null && y == null ? a.name.localeCompare(b.name) : x == null ? 1 : -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * T.dir || a.name.localeCompare(b.name); });
   }
   function board() {

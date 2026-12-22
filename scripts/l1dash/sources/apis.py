@@ -41,6 +41,13 @@ def rows_to_map(obj, key="value"):
     return {r["date"]: float(r[key]) for r in obj if r.get("date") and r.get(key) is not None}
 
 
+def rows(obj):
+    """Row list of a Builder Hub series in any of its wrappers."""
+    while isinstance(obj, dict):
+        obj = obj["data"] if isinstance(obj.get("data"), list) else obj.get("daily")
+    return obj or []
+
+
 def hub_overview():
     j = http_json(f"{HUB}/overview-stats?timeRange=month", timeout=120)
     need(isinstance(j.get("chains"), list) and j.get("timeRange") == "month", "overview-stats: no chains or wrong range")
@@ -52,6 +59,15 @@ def hub_overview():
 def hub_chain(chain_id):
     j = http_json(f"{HUB}/chain-stats/{chain_id}?timeRange=all", timeout=120)
     need("last_updated" in j, f"chain-stats {chain_id}: unexpected answer")
+    # The combined answer sometimes holds an empty series that is complete when asked for alone.
+    keys = ["txCount", "activeSenders", "cumulativeTxCount"]
+    if str(chain_id) == "43114":
+        keys += ["feesPaid", "validatorFeesDaily", "icmMessages"]
+    for k in keys:
+        if not rows(j.get(k)):
+            again = http_json(f"{HUB}/chain-stats/{chain_id}?metrics={k}&timeRange=all", timeout=120)
+            if rows(again.get(k)):
+                j[k] = again[k]
     return j
 
 

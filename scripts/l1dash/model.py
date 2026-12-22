@@ -95,25 +95,22 @@ def state_of(tx30, missing_days, days=WINDOW):
     return NODATA
 
 
-def surely_at_least(series, end, threshold, days=WINDOW):
-    """True or False when the answer cannot change whatever the unread days hold, else None.
-    The lower bound counts unread days as zero. Without unread days it is the plain average."""
-    s, miss = known_sum(series, end, days)
-    if s is None:
-        return None
-    if s / days >= threshold:
-        return True
-    return None if miss else False
+def confirmed_mean(scan, end, days=WINDOW):
+    """Lower bound of the daily average from blocks alone: a day that was not read counts as zero senders."""
+    return sum(scan[d]["senders"] for d in S.day_range(S.add_days(end, -(days - 1)), end) if d in scan) / days
 
 
-def tier_of(state, avg_senders, threshold=ACTIVE_SENDERS):
+def tier_of(state, avg_senders, confirmed=None, threshold=ACTIVE_SENDERS):
+    """`confirmed` is the lower bound from blocks. Without it, an average above the threshold is not enough."""
     if state == NODATA:
         return "No public data"
     if state == ZERO:
         return "Inactive"
     if avg_senders is None:
         return "Transactions seen, senders not read"
-    return "Active" if avg_senders >= threshold else "Low activity"
+    if avg_senders < threshold:
+        return "Low activity"
+    return "Active" if (confirmed or 0) >= threshold else "Not confirmed"
 
 
 def funnel(rows, l1_total, threshold=ACTIVE_SENDERS):
@@ -121,10 +118,11 @@ def funnel(rows, l1_total, threshold=ACTIVE_SENDERS):
     funded = [r for r in rows if not r["legacy"] and r["validators"] > 0]
     tx = [r for r in funded if r["state"] == ACTIVE]
     return {"l1s": l1_total, "with_validators": len(funded), "with_tx": len(tx),
-            "with_users": sum(1 for r in tx if (r["senders30"] or 0) >= threshold),
+            "with_users": sum(1 for r in tx if r["senders_min"] >= threshold),
+            "unconfirmed": sum(1 for r in tx if r["senders_min"] < threshold and (r["senders30"] is None or r["senders30"] >= threshold)),
             "confirmed_zero": sum(1 for r in funded if r["state"] == ZERO),
             "no_data": sum(1 for r in funded if r["state"] == NODATA),
-            "sensitivity": {str(t): sum(1 for r in tx if (r["senders30"] or 0) >= t) for t in SENSITIVITY}}
+            "sensitivity": {str(t): sum(1 for r in tx if r["senders_min"] >= t) for t in SENSITIVITY}}
 
 
 # ---------------------------------------------------------------- validators

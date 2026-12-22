@@ -23,21 +23,48 @@ def ts_day(ts):
     return datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
 
 
-def _block_ts(url, n):
-    return int(rpc(url, "eth_getBlockByNumber", [hex(n), False])["timestamp"], 16)
+PROBES = 20
 
 
-def first_block_at(url, ts, lo, hi, ts_of=_block_ts):
-    """Smallest block number in [lo, hi] with timestamp >= ts. Returns hi + 1 when there is none."""
-    if ts_of(url, hi) < ts:
-        return hi + 1
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if ts_of(url, mid) < ts:
-            lo = mid + 1
-        else:
-            hi = mid
-    return lo
+def block_times(url, numbers):
+    """[timestamp or None] for block numbers, in one request without transactions."""
+    body = [{"jsonrpc": "2.0", "id": i, "method": "eth_getBlockByNumber", "params": [hex(n), False]} for i, n in enumerate(numbers)]
+    j = http_json(url, body, tries=5, timeout=60)
+    if not isinstance(j, list):
+        raise FetchError(f"{url}: batch answer is not a list")
+    got = {int(r["result"]["number"], 16): int(r["result"]["timestamp"], 16) for r in j if r.get("result")}
+    return [got.get(n) for n in numbers]
+
+
+def first_block_at(url, ts, lo, hi, times=block_times, tries=4):
+    """Smallest block number in [lo, hi] with timestamp >= ts. Returns hi + 1 when there is none.
+
+    Some nodes have dropped their oldest blocks, and a node can answer null once. An absent block counts as older
+    during the search, and the answer is accepted only when the block itself and the one before it confirm it."""
+    lo0, hi0 = lo, hi
+    for attempt in range(tries):
+        lo, hi = lo0, hi0
+        t = times(url, [hi])[0]
+        if t is not None and t < ts:
+            return hi + 1
+        absent = t is None
+        while lo < hi and t is not None:
+            step = max(1, (hi - lo) // PROBES)
+            ns = list(range(lo, hi, step))
+            for n, v in zip(ns, times(url, ns)):
+                absent = absent or v is None
+                if v is not None and v >= ts:
+                    hi = n
+                    break
+                lo = n + 1
+        if not absent:
+            return lo
+        if t is not None and lo > 0:
+            before, at = times(url, [lo - 1, lo])
+            if before is not None and at is not None and before < ts <= at:
+                return lo
+        time.sleep(1 + 2 * attempt)
+    raise FetchError(f"{url}: the first block of the day could not be confirmed near {lo}")
 
 
 def get_blocks(url, numbers, tries=5, timeout=90):
@@ -97,13 +124,13 @@ def scan(cfg, d0, d1, log=print):
     urls = [url] + cfg.get("rpc_extra", [])
     stop, pace = threading.Event(), Pace(cfg.get("max_rps"))
 
-    def ts_of(u, n):
+    def times(u, ns):
         pace.wait()
-        return _block_ts(u, n)
+        return block_times(u, ns)
 
     head = int(rpc(url, "eth_blockNumber", []), 16)
-    b1 = first_block_at(url, day_ts(add_days(d1, 1)), 0, head, ts_of)
-    b0 = first_block_at(url, day_ts(d0), 0, min(b1, head), ts_of) if b1 else 0
+    b1 = first_block_at(url, day_ts(add_days(d1, 1)), 0, head, times)
+    b0 = first_block_at(url, day_ts(d0), 0, min(b1, head), times) if b1 else 0
     b0 = min(b0, b1)
     starts = list(range(b0, b1, size))
 

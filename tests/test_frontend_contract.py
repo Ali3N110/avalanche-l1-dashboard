@@ -52,7 +52,7 @@ class Contract(unittest.TestCase):
         f = s["funnel"]
         self.assertEqual(len(l1), f["with_validators"])
         self.assertEqual(sum(r["state"] == "active" for r in l1), f["with_tx"])
-        self.assertEqual(sum((r["senders30"] or 0) >= s["threshold"] for r in l1), f["with_users"])
+        self.assertEqual(sum(r["senders_min"] >= s["threshold"] for r in l1), f["with_users"])
         self.assertEqual(sum(r["validators"] for r in l1), s["kpis"]["validators"]["value"])
         self.assertAlmostEqual(sum(r["tx30"] or 0 for r in rows if not r["legacy"]), s["kpis"]["l1_tx"]["tx30"], delta=1)
 

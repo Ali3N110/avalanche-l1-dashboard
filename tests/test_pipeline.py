@@ -26,11 +26,12 @@ def flat(value, days=60, end=END):
 def row(**kw):
     r = {"name": "X", "subnet": "s", "legacy": False, "validators": 5, "state": M.ACTIVE, "senders30": 500.0, "tx30": 1000.0}
     r.update(kw)
+    r.setdefault("senders_min", r["senders30"] or 0.0)
     return r
 
 
 def rec(name, tx, senders, legacy=False):
-    return {"name": name, "tx": tx, "senders": senders, "legacy": legacy}
+    return {"name": name, "tx": tx, "senders": senders, "legacy": legacy, "scan": {d: {"senders": v} for d, v in senders.items()}}
 
 
 class States(unittest.TestCase):
@@ -49,7 +50,8 @@ class States(unittest.TestCase):
         self.assertEqual(M.tier_of(M.ZERO, 0.0), "Inactive")
 
     def test_tier_border(self):
-        self.assertEqual(M.tier_of(M.ACTIVE, 100.0), "Active")
+        self.assertEqual(M.tier_of(M.ACTIVE, 100.0, 100.0), "Active")
+        self.assertEqual(M.tier_of(M.ACTIVE, 250.0, 40.0), "Not confirmed")
         self.assertEqual(M.tier_of(M.ACTIVE, 99.9), "Low activity")
         self.assertEqual(M.tier_of(M.ACTIVE, None), "Transactions seen, senders not read")
 
@@ -97,7 +99,9 @@ class Funnel(unittest.TestCase):
     def test_counts_and_legacy_left_out(self):
         f = M.funnel(self.rows, 10)
         self.assertEqual((f["l1s"], f["with_validators"], f["with_tx"], f["with_users"]), (10, 4, 2, 1))
-        self.assertEqual((f["confirmed_zero"], f["no_data"]), (1, 1))
+        self.assertEqual((f["confirmed_zero"], f["no_data"], f["unconfirmed"]), (1, 1, 0))
+        more = M.funnel(self.rows + [row(senders30=300.0, senders_min=20.0), row(senders30=None, senders_min=0.0)], 10)
+        self.assertEqual((more["with_users"], more["unconfirmed"]), (1, 2))
         self.assertEqual(f["with_validators"], f["with_tx"] + f["confirmed_zero"] + f["no_data"])
         self.assertEqual(f["sensitivity"], {"50": 2, "100": 1, "1000": 0})
 
@@ -136,6 +140,9 @@ class Totals(unittest.TestCase):
         self.assertIsNone(B.active_count([rec("a", flat(9), s)], END))      # 97.6 if the unread day was empty
         few = {END: 9000.0}
         self.assertEqual(B.active_count([rec("a", flat(9), few)], END), 1)   # 300 a day even if the rest was empty
+        hub_only = rec("a", flat(9), flat(250))
+        hub_only["scan"] = {END: {"senders": 120}}
+        self.assertIsNone(B.active_count([hub_only], END))      # a broader count alone does not settle it
         tiny = {d: 1.0 for d in s}
         self.assertEqual(B.active_count([rec("a", flat(9), tiny)], END), 0)
 
@@ -219,7 +226,8 @@ class BlockCount(unittest.TestCase):
 
     def scan(self, a, b, chain=None):
         chain = chain or FAKE_CHAIN
-        with mock.patch.object(K, "rpc", side_effect=lambda u, m, p, **k: hex(len(chain) - 1) if m == "eth_blockNumber" else chain[int(p[0], 16)]), \
+        with mock.patch.object(K, "rpc", side_effect=lambda u, m, p, **k: hex(len(chain) - 1) if m == "eth_blockNumber" else None), \
+                mock.patch.object(K, "block_times", side_effect=lambda u, ns: [int(chain[n]["timestamp"], 16) for n in ns]), \
                 mock.patch.object(K, "get_blocks", side_effect=lambda u, numbers, **k: [chain[n] for n in numbers]):
             return K.scan({"rpc": "x", "batch": 2, "workers": 2}, a, b)
 
@@ -252,11 +260,39 @@ class BlockCount(unittest.TestCase):
             self.assertEqual(len(out), 3)
 
 
+class BuilderHub(unittest.TestCase):
+    def test_an_empty_series_is_asked_for_alone(self):
+        full = {"last_updated": 1, "txCount": {"data": []}, "activeSenders": {"daily": {"data": [{"date": END, "value": 1}]}},
+                "cumulativeTxCount": {"data": [{"date": END, "value": 9}]}}
+        with mock.patch.object(A, "http_json", side_effect=[full, {"txCount": {"data": [{"date": END, "value": 7}]}}]) as h:
+            self.assertEqual(A.rows_to_map(A.hub_chain("1")["txCount"]), {END: 7.0})
+        self.assertEqual(h.call_count, 2)
+
+
 class Batches(unittest.TestCase):
     def test_blocks_are_matched_by_number_not_by_id(self):
         mixed = [{"id": 0, "result": block(6, 1, [])}, {"id": 0, "result": block(5, 1, [])}]     # repeated ids, wrong order
         with mock.patch.object(K, "http_json", return_value=mixed):
             self.assertEqual([b["number"] for b in K.get_blocks("u", [5, 6])], ["0x5", "0x6"])
+
+    def test_block_search(self):
+        calls = []
+
+        def times(u, ns, lost=()):
+            calls.append(len(ns))
+            return [None if n < 40 or n in lost else n * 10 for n in ns]      # blocks 0 to 39 were dropped
+        with mock.patch.object(K.time, "sleep"):
+            self.assertEqual(K.first_block_at("u", 605, 0, 100000, times), 61)
+            self.assertLess(len(calls), 9)
+            self.assertEqual(K.first_block_at("u", 10 ** 7, 0, 1000, times), 1001)
+            once = [61]
+
+            def flaky(u, ns):
+                return times(u, ns, (once.pop(),) if once and once[0] in ns else ())
+            self.assertEqual(K.first_block_at("u", 605, 0, 1000, flaky), 61)      # one null answer does not move the day
+            for bad in (395, 5):
+                with self.assertRaises(FetchError):
+                    K.first_block_at("u", bad, 0, 1000, times)
 
     def test_empty_block_is_asked_again_and_never_skipped(self):
         half = [{"id": 0, "result": block(5, 1, [])}, {"id": 1, "result": None}]

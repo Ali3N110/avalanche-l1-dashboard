@@ -226,17 +226,18 @@ def change(s, end, n):
 
 
 def active_count(recs, end):
-    """L1s at or above the sender threshold in the window ending on `end`, or None when unread days of a chain
-    near the threshold could change the count."""
+    """L1s at or above the sender threshold in the window ending on `end`, confirmed from blocks. None when the count
+    of some chain is not settled: it may be above the threshold, but its blocks were not read far enough."""
     n = 0
     for r in recs:
         if r["legacy"] or not r["tx"]:
             continue
-        sure = M.surely_at_least(r["senders"], end, M.ACTIVE_SENDERS)
-        mean = M.known_mean(r["senders"], end, M.WINDOW)
-        if sure is None and (mean is None or mean >= M.ACTIVE_SENDERS / 2):
+        if M.confirmed_mean(r["scan"], end) >= M.ACTIVE_SENDERS:
+            n += 1
+            continue
+        mean, miss = M.known_mean(r["senders"], end, M.WINDOW), M.known_sum(r["senders"], end, M.WINDOW)[1]
+        if mean is None or mean >= M.ACTIVE_SENDERS or (miss and mean >= M.ACTIVE_SENDERS / 2):
             return None
-        n += sure is True
     return n
 
 
@@ -258,11 +259,11 @@ def make_rows(recs, end, d):
         known = [x for x in r["tx"] if x <= end]
         rows.append({
             "name": r["name"], "id": r["evm"] or None, "subnet": r["subnet"], "legacy": r["legacy"],
-            "category": r["category"], "converted": r["converted"], "state": st, "tier": M.tier_of(st, snd),
+            "category": r["category"], "converted": r["converted"], "state": st, "tier": M.tier_of(st, snd, M.confirmed_mean(r["scan"], end)),
             "tx30": tx30 if st != M.NODATA else None, "tx30_change": change(r["tx"], end, 30) if tx30 else None,
             "tx7_change": change(r["tx"], end, 7) if tx30 else None,
             "senders30": snd if st != M.NODATA else None,
-            "senders_days": M.WINDOW - snd_miss,
+            "senders_days": M.WINDOW - snd_miss, "senders_min": M.confirmed_mean(r["scan"], end),
             "tx_per_sender": tx_per_sender(r, end),
             "validators": v["validators"] if not r["legacy"] else r.get("legacy_validators", 0),
             "registered": v["registered"], "balance": v["balance"], "runway_min": v["runway_min"],
