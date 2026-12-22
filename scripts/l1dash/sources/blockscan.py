@@ -1,0 +1,193 @@
+"""Count transactions and unique senders per UTC day by reading every block of a chain over its public RPC.
+
+Nothing is sampled or estimated. A day is stored only when every block number in it was returned and each
+block's parentHash matches the block before it. A day with no block is a real zero: the block range on both
+sides of it was read, or the chain head is older than the day.
+"""
+import json
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+from ..net import FetchError, http_json, rpc
+from ..series import add_days, day_range
+
+
+def day_ts(day):
+    return int(datetime.fromisoformat(day + "T00:00:00+00:00").timestamp())
+
+
+def ts_day(ts):
+    return datetime.fromtimestamp(ts, timezone.utc).date().isoformat()
+
+
+def _block_ts(url, n):
+    return int(rpc(url, "eth_getBlockByNumber", [hex(n), False])["timestamp"], 16)
+
+
+def first_block_at(url, ts, lo, hi, ts_of=_block_ts):
+    """Smallest block number in [lo, hi] with timestamp >= ts. Returns hi + 1 when there is none."""
+    if ts_of(url, hi) < ts:
+        return hi + 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if ts_of(url, mid) < ts:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+
+def get_blocks(url, numbers, tries=5, timeout=90):
+    """Full blocks for `numbers`, in order. Answers are matched by the block number inside each block, because some
+    gateways split a batch and hand back repeated ids. A block that is absent is asked for alone, then it is an error."""
+    body = [{"jsonrpc": "2.0", "id": i, "method": "eth_getBlockByNumber", "params": [hex(n), True]} for i, n in enumerate(numbers)]
+    j = http_json(url, body, tries=tries, timeout=timeout)
+    if not isinstance(j, list):
+        raise FetchError(f"{url}: batch answer is not a list")
+    got = {int(r["result"]["number"], 16): r["result"] for r in j if r.get("result")}
+    for n in numbers:
+        for attempt in range(4):
+            if n in got:
+                break
+            time.sleep(1 + 2 * attempt)
+            b = rpc(url, "eth_getBlockByNumber", [hex(n), True], tries=tries, timeout=timeout)
+            if b and int(b["number"], 16) == n:
+                got[n] = b
+        if n not in got:
+            raise FetchError(f"{url}: block {n} stays empty")
+    return [got[n] for n in numbers]
+
+
+def reduce_blocks(blocks, prev_hash=None):
+    """Blocks in ascending order -> {day: [blocks, tx, set(senders)]}, last hash. Raises on a broken chain."""
+    out = {}
+    for b in blocks:
+        if prev_hash is not None and b["parentHash"] != prev_hash:
+            raise FetchError(f"block {int(b['number'], 16)}: parentHash does not match the block before it")
+        prev_hash = b["hash"]
+        e = out.setdefault(ts_day(int(b["timestamp"], 16)), [0, 0, set()])
+        e[0] += 1
+        e[1] += len(b["transactions"])
+        e[2].update(t["from"].lower() for t in b["transactions"])
+    return out, prev_hash
+
+
+class Pace:
+    """Keeps all workers of one chain under a request rate, so a public node is never pushed over its limit."""
+
+    def __init__(self, per_second):
+        self.gap, self.next, self.lock = (1.0 / per_second if per_second else 0.0), 0.0, threading.Lock()
+
+    def wait(self):
+        if not self.gap:
+            return
+        with self.lock:
+            now = time.monotonic()
+            at = max(now, self.next)
+            self.next = at + self.gap
+        time.sleep(max(0.0, at - now))
+
+
+def scan(cfg, d0, d1, log=print):
+    """Read days d0..d1 (inclusive) of one chain. Returns {day: {"blocks", "tx", "senders"}}."""
+    url, size, workers = cfg["rpc"], cfg.get("batch", 40), cfg.get("workers", 3)
+    urls = [url] + cfg.get("rpc_extra", [])
+    head = int(rpc(url, "eth_blockNumber", []), 16)
+    b1 = first_block_at(url, day_ts(add_days(d1, 1)), 0, head)
+    b0 = first_block_at(url, day_ts(d0), 0, min(b1, head)) if b1 else 0
+    b0 = min(b0, b1)
+    starts = list(range(b0, b1, size))
+    stop, pace = threading.Event(), Pace(cfg.get("max_rps"))
+
+    def work(i):
+        if stop.is_set():
+            raise FetchError("stopped after an earlier failure")
+        k = starts[i]
+        numbers = list(range(k, min(k + size, b1)))
+        try:
+            for n, u in enumerate(urls):
+                try:
+                    pace.wait()
+                    res = get_blocks(u, numbers)
+                    break
+                except FetchError:
+                    if n == len(urls) - 1:
+                        raise
+            days, last = reduce_blocks(res)
+            return res[0]["parentHash"], last, days
+        except Exception:
+            stop.set()
+            raise
+
+    total, prev = {}, None
+    with ThreadPoolExecutor(workers) as ex:
+        for parent, last, days in ex.map(work, range(len(starts))):
+            if prev is not None and parent != prev:
+                raise FetchError("hash chain broken between batches")
+            prev = last
+            for d, (n, t, s) in days.items():
+                e = total.setdefault(d, [0, 0, set()])
+                e[0] += n
+                e[1] += t
+                e[2] |= s
+    out = {}
+    for d in day_range(d0, d1):
+        n, t, s = total.get(d, (0, 0, ()))
+        out[d] = {"blocks": n, "tx": t, "senders": len(s)}
+    if set(total) - set(out):
+        raise FetchError(f"blocks outside the requested days: {sorted(set(total) - set(out))[:3]}")
+    return out
+
+
+def cache_path(cache_dir, chain_id):
+    return os.path.join(cache_dir, f"{chain_id}.json")
+
+
+def load(cache_dir, chain_id):
+    p = cache_path(cache_dir, chain_id)
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf8") as f:
+        return json.load(f)
+
+
+def save(cache_dir, chain_id, days):
+    p = cache_path(cache_dir, chain_id)
+    with open(p + ".tmp", "w", encoding="utf8", newline="\n") as f:
+        json.dump(days, f, separators=(",", ":"), sort_keys=True)
+    os.replace(p + ".tmp", p)
+
+
+def update(cfg, cache_dir, start, end, log=print, budget_s=None):
+    """Fill missing days between start and end, newest first for dense chains, and cache each finished part."""
+    cid = str(cfg["chain_id"])
+    days = load(cache_dir, cid)
+    missing = [d for d in day_range(start, end) if d not in days]
+    if not missing:
+        return days
+    t0 = time.time()
+    if cfg.get("dense"):
+        parts = [(d, d) for d in reversed(missing)]
+    else:
+        parts, run = [], [missing[0], missing[0]]
+        for d in missing[1:]:
+            if d == add_days(run[1], 1) and d < add_days(run[0], 30):
+                run[1] = d
+            else:
+                parts.append(tuple(run))
+                run = [d, d]
+        parts.append(tuple(run))
+        parts.reverse()
+    for a, b in parts:
+        if budget_s and time.time() - t0 > budget_s:
+            log(f"scan {cfg['name']}: time budget used, {a} and older left for the next run")
+            break
+        t = time.time()
+        new = scan(cfg, a, b, log=log)
+        days = {**load(cache_dir, cid), **days, **new}
+        save(cache_dir, cid, days)
+        log(f"scan {cfg['name']} {a}..{b}: tx={sum(days[d]['tx'] for d in day_range(a, b))} in {time.time() - t:.0f}s")
+    return days
