@@ -59,12 +59,21 @@ def hub_overview():
 def hub_chain(chain_id):
     j = http_json(f"{HUB}/chain-stats/{chain_id}?timeRange=all", timeout=120)
     need("last_updated" in j, f"chain-stats {chain_id}: unexpected answer")
-    # The combined answer sometimes holds an empty series that is complete when asked for alone.
+    return fill_empty(j, chain_id)
+
+
+def fill_empty(j, chain_id, waits=(0,)):
+    """Ask alone for every needed series that came back empty: the combined answer sometimes holds an empty series.
+    One round per entry in `waits` (seconds of pause before it). A series still empty after that stays empty."""
     keys = ["txCount", "activeSenders", "cumulativeTxCount"]
     if str(chain_id) == "43114":
         keys += ["feesPaid", "validatorFeesDaily", "icmMessages"]
-    for k in keys:
-        if not rows(j.get(k)):
+    for wait in waits:
+        empty = [k for k in keys if not rows(j.get(k))]
+        if not empty:
+            break
+        time.sleep(wait)
+        for k in empty:
             again = http_json(f"{HUB}/chain-stats/{chain_id}?metrics={k}&timeRange=all", timeout=120)
             if rows(again.get(k)):
                 j[k] = again[k]

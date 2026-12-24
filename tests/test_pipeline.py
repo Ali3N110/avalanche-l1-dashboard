@@ -320,6 +320,35 @@ class BuilderHub(unittest.TestCase):
             self.assertEqual(A.rows_to_map(A.hub_chain("1")["txCount"]), {END: 7.0})
         self.assertEqual(h.call_count, 2)
 
+    def test_a_series_that_stays_empty_is_asked_again_after_a_pause(self):
+        row = {"data": [{"date": END, "value": 1}]}
+        j = {"txCount": row, "activeSenders": row, "cumulativeTxCount": row, "feesPaid": row, "validatorFeesDaily": row, "icmMessages": {"data": []}}
+        full = {"icmMessages": {"data": [{"date": END, "incomingCount": 5, "outgoingCount": 2}]}}
+        with mock.patch.object(A, "http_json", side_effect=[{"icmMessages": {"data": []}}, full]) as h, mock.patch.object(A.time, "sleep") as z:
+            self.assertEqual(A.fill_empty(j, "43114", waits=(0, 30, 90))["icmMessages"], full["icmMessages"])
+        self.assertEqual((h.call_count, [x.args[0] for x in z.call_args_list]), (2, [0, 30]))
+
+
+class Icm(unittest.TestCase):
+    D = [S.add_days(END, -n) for n in (3, 2, 1, 0)]
+    OLD = {"dates": D[:2], "in": [10.0, 11.0], "out": [1.0, 2.0]}
+    LOGS = {D[1]: {"in": {"0xa": 6, "0xb": 5}, "out": {"0xa": 2}}, D[2]: {"in": {"0xa": 7}, "out": {}},
+            S.add_days(END, 1): {"in": {"0xa": 99}, "out": {}}}
+
+    def test_an_empty_hub_series_keeps_history_and_counts_new_days_from_logs(self):
+        got_in, got_out, hub, own = B.icm_series([], self.OLD, self.LOGS, END)
+        self.assertEqual(got_in, {self.D[0]: 10.0, self.D[1]: 11.0, self.D[2]: 7.0})     # the last day is missing, not zero
+        self.assertEqual(got_out, {self.D[0]: 1.0, self.D[1]: 2.0, self.D[2]: 0.0})
+        self.assertEqual((hub, own), (set(), {self.D[2]}))
+
+    def test_the_hub_value_wins_and_rows_without_a_count_are_ignored(self):
+        rows = [{"date": self.D[2], "incomingCount": 8, "outgoingCount": 3}, {"date": END, "incomingCount": None, "outgoingCount": 1}]
+        got_in, _, hub, own = B.icm_series(rows, self.OLD, self.LOGS, END)
+        self.assertEqual((got_in[self.D[2]], END in got_in, hub, own), (8.0, False, {self.D[2]}, set()))
+
+    def test_nothing_anywhere_gives_nothing(self):
+        self.assertEqual(B.icm_series([], None, {}, END)[0], {})
+
 
 class Batches(unittest.TestCase):
     def test_blocks_are_matched_by_number_not_by_id(self):

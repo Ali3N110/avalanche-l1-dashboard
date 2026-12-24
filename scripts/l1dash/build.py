@@ -111,6 +111,11 @@ def fetch(now, lcd, cfg):
     d["rpc_validators"] = {s: A.subnet_validators(s) for s in funded}
     log("Block counts")
     d["scan"], d["scan_errors"] = scan_all(cfg, lcd, now)
+    # The block counts take about an hour. A C-Chain series that was empty before them gets more chances now.
+    try:
+        A.fill_empty(d["hub"][CCHAIN], CCHAIN, waits=(0, 30, 90, 180))
+    except FetchError as e:
+        d["soft_errors"]["Builder Hub C-Chain series"] = str(e)[:200]
     log("ICM")
     d["icm_logs"] = icm_logs(lcd)
     return d
@@ -141,6 +146,20 @@ def icm_logs(lcd, days=30):
 
 
 # ---------------------------------------------------------------- derive
+def icm_series(hub_rows, published, logs, end):
+    """ICM messages on the C-Chain per day: (received, sent, days taken from Builder Hub, days taken from contract logs).
+    Order per day: Builder Hub now, then what this site already published, then the contract logs. A day that none of
+    them has stays missing."""
+    hub = {r["date"]: (float(r["incomingCount"]), float(r["outgoingCount"])) for r in hub_rows
+           if r.get("incomingCount") is not None and r.get("outgoingCount") is not None}
+    p = published or {}
+    old = {x: (a, b) for x, a, b in zip(p.get("dates", []), p.get("in", []), p.get("out", [])) if a is not None and b is not None}
+    own = {x: tuple(float(sum(v[k].values())) for k in ("in", "out")) for x, v in logs.items()}
+    both = S.cut({**own, **old, **hub}, end)
+    return ({x: v[0] for x, v in both.items()}, {x: v[1] for x, v in both.items()},
+            {x for x in hub if x <= end}, {x for x in own if x <= end and x not in old and x not in hub})
+
+
 def index_chains(d, cfg):
     """One record per chain: every chain Builder Hub lists plus any L1 with a funded validator it does not list."""
     by_bc, by_evm = {}, {}
@@ -374,8 +393,14 @@ def validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series):
     if d["price"] and d["price2"]:
         rep.compare_series("price", "AVAX daily close: Coinbase vs Kraken", d["price"], d["price2"], days30, 3.0)
     icm = {x: float(sum(v["in"].values())) for x, v in d["icm_logs"].items()}
-    ds = [x for x in days30 if x in icm]
-    rep.compare_series("icm_in", "ICM messages received on the C-Chain: Builder Hub vs contract logs", series["icm_in"], icm, ds, 2.0, hard=False)
+    ds = [x for x in days30 if x in icm and x in series["icm_hub"]]      # never compare the logs with themselves
+    if ds:
+        rep.compare_series("icm_in", "ICM messages received on the C-Chain: Builder Hub vs contract logs", series["icm_in"], icm, ds, 2.0, hard=False)
+    lost = [x for x in days30 if x not in series["icm_hub"]]
+    if lost:
+        rep._add("icm_source", "Builder Hub returned the ICM series for the last 30 days", "warn",
+                 detail=f"{len(lost)} days missing; {sum(x in series['icm_own'] for x in lost)} counted from contract logs, "
+                        f"{sum(x in series['icm_in'] and x not in series['icm_own'] for x in lost)} kept from earlier runs")
 
     # Sanity
     for k in ("l1_tx", "l1_senders", "c_tx", "c_senders", "c_fees", "gunz_tx"):
@@ -483,11 +508,8 @@ def build(now):
     c_fee_avg = M.known_mean(cfees, end, 30)
 
     # ICM
-    icm = {r["date"]: r for r in (c.get("icmMessages") or []) if r["date"] <= end} if isinstance(c.get("icmMessages"), list) else \
-          {r["date"]: r for r in (c.get("icmMessages") or {}).get("data", []) if r["date"] <= end}
-    A.need(icm and "incomingCount" in next(iter(icm.values())), "chain-stats 43114: icmMessages changed")
-    icm_in = {x: float(v["incomingCount"]) for x, v in icm.items()}
-    icm_out = {x: float(v["outgoingCount"]) for x, v in icm.items()}
+    icm_in, icm_out, icm_hub, icm_own = icm_series(A.rows(c.get("icmMessages")), load_json(os.path.join(DATA, "icm.json")), d["icm_logs"], end)
+    A.need(icm_in, "no ICM data from Builder Hub, earlier runs or contract logs")
     hexname = {A.blockchain_hex(b["blockchainId"]): next((r["name"] for r in recs if r["blockchain"] == b["blockchainId"]), M.clean_name(b["blockchainName"]))
                for s in d["subnets"] for b in s["blockchains"]}
     icm_days = [x for x in S.day_range(S.add_days(end, -29), end) if x in d["icm_logs"]]
@@ -534,7 +556,7 @@ def build(now):
     ops = dict(sorted(ops.items()))
 
     series = {"l1_tx": l1_tx, "l1_senders": l1_snd, "c_tx": ctx, "c_senders": csend, "c_fees": cfees, "gunz_tx": gunz["tx"] if gunz else {},
-              "icm_in": icm_in, "funnel": funnel, "cohorts": coh}
+              "icm_in": icm_in, "icm_hub": icm_hub, "icm_own": icm_own, "funnel": funnel, "cohorts": coh}
     validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series)
 
     dates = S.day_range(START, end)
@@ -566,7 +588,7 @@ def build(now):
                                   "l1_senders": l1_snd, "c_senders": csend}, dates),
         "fees": {**S.to_columns({"l1": fee_l1, "l1_usd": {x: v * price[x] for x, v in fee_l1.items() if x in price},
                                  "c": cfees, "c_usd": {x: v * price[x] for x, v in cfees.items() if x in price}}, fd), "l1_last": fee_end},
-        "icm": {**S.to_columns({"in": icm_in, "out": icm_out}, [x for x in S.day_range(min(icm), end)]),
+        "icm": {**S.to_columns({"in": icm_in, "out": icm_out}, [x for x in S.day_range(min(icm_in), end)]),
                 "peers": sorted(({"name": k, **v} for k, v in peers.items()), key=lambda r: -(r["in"] + r["out"])), "peer_days": len(icm_days)},
         "validators": {"cohorts": {"months": list(coh), **{k: [v[k] for v in coh.values()] for k in ("converted", "tx", "zero", "nodata", "none")}},
                        "ops": {"dates": last_ops, **{k: [ops.get(x, {}).get(k) for x in last_ops] for k in ("register", "topUp", "disable", "setWeight", "convert")}},

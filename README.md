@@ -77,7 +77,7 @@ The page then says that it shows older data. New data is also held back when any
 - Builder Hub's sender count can be broader than transaction senders. For Beam the 30-day average to 2026-12-21 is 118 against 59 from blocks, for Dinari 281 against 131 on 2026-12-21. An average never mixes the two counts, and the table marks the chains that use the Builder Hub count.
 - Validator count and balance per L1 have no public history. The archive in `data/archive` starts on 2026-12-22 and is never backfilled.
 - There is no public record of when each L1 lost its last validator, so the page shows cohorts by today's state and no 30, 90 or 180 day survival rate.
-- ICM covers messages to and from the C-Chain only.
+- ICM covers messages to and from the C-Chain only. When Builder Hub returns no value for a day, the day is counted from the Teleporter contract logs, and the checks table says so.
 - Many conversions are tests. The P-Chain does not mark them.
 
 ## Run it

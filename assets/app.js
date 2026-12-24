@@ -38,7 +38,7 @@
     fees_c: { file: 'fees', title: 'C-Chain fees, for comparison', unit: 'cur', bars: true, series: [{ k: 'c', usd: 'c_usd', label: 'C-Chain fees', color: '--s2', agg: 'sum' }],
       def: 'Transaction fees paid on the C-Chain. All of it is burned.', notes: () => 'The scale is different from the L1 chart beside it.', src: 'Builder Hub, checked daily against Routescan' },
     icm: { file: 'icm', title: 'ICM messages on the C-Chain', unit: 'count', series: [{ k: 'in', label: 'Received', color: '--s1', agg: 'sum' }, { k: 'out', label: 'Sent', color: '--s2', agg: 'sum' }],
-      def: 'Interchain messages delivered to and sent from the C-Chain.', notes: () => 'L1 to L1 messages are not included.', src: 'Builder Hub, checked against Teleporter contract logs' },
+      def: 'Interchain messages delivered to and sent from the C-Chain.', notes: () => 'L1 to L1 messages are not included. When Builder Hub returns no value for a day, the day is counted from the contract logs.', src: 'Builder Hub, checked against Teleporter contract logs' },
     ops: { file: 'validators', path: 'ops', title: 'Top-ups and disabled validators', unit: 'count', fixed: true, series: [{ k: 'topUp', label: 'Balance top-ups', color: '--s1', agg: 'sum' }, { k: 'disable', label: 'Validators disabled', color: '--s2', agg: 'sum' }],
       def: 'P-Chain operations on L1 validators per UTC day, whole network.', notes: () => `The source keeps about 30 days. This site stores each day, so the history grows from ${D.validators.ops.dates[0]}.`, src: 'Builder Hub P-Chain feed' },
   };
