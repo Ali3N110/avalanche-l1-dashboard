@@ -1,10 +1,10 @@
 {
- "status": "ok",
- "checked_at": "2026-12-23T11:55:12Z",
+ "status": "error",
+ "checked_at": "2026-12-24T11:58:15Z",
  "last_success": "2026-12-23T11:55:12Z",
  "data_through": "2026-12-22",
- "passed": 69,
- "warnings": 4,
+ "passed": 0,
+ "warnings": 0,
  "failed_checks": [],
- "error": null
+ "error": "ShapeError: chain-stats 43114: icmMessages changed"
 }
