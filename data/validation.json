@@ -1,5 +1,5 @@
 {
- "last_complete_day": "2026-12-27",
+ "last_complete_day": "2026-12-28",
  "summary": {
   "pass": 70,
   "warn": 4,
@@ -34,14 +34,14 @@
    "id": "fresh",
    "name": "Data reaches one of the last 3 complete UTC days",
    "status": "pass",
-   "detail": "2026-12-27"
+   "detail": "2026-12-28"
   },
   {
    "id": "validators_vs_node",
    "name": "Active L1 validators: Data API vs P-Chain node",
    "status": "pass",
-   "a": 469,
-   "b": 469,
+   "a": 470,
+   "b": 470,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -49,9 +49,9 @@
    "id": "balance_vs_node",
    "name": "Prepaid validator balance (AVAX): Data API vs P-Chain node",
    "status": "pass",
-   "a": 2010.458177,
-   "b": 2010.450217,
-   "diff_pct": 0.0004,
+   "a": 1993.8543,
+   "b": 1993.8543,
+   "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
   {
@@ -79,8 +79,8 @@
    "id": "tx_blockscout_apertum",
    "name": "Apertum transactions, 30 days: page vs Blockscout",
    "status": "pass",
-   "a": 952523.0,
-   "b": 952523.0,
+   "a": 965395.0,
+   "b": 965395.0,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -88,8 +88,8 @@
    "id": "tx_block_beam",
    "name": "Beam transactions, 30 days: page vs Block count",
    "status": "pass",
-   "a": 100049.0,
-   "b": 100049.0,
+   "a": 101698.0,
+   "b": 101698.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -97,26 +97,26 @@
    "id": "tx_routescan_beam",
    "name": "Beam transactions, 30 days: page vs Routescan",
    "status": "pass",
-   "a": 100049.0,
-   "b": 100022.0,
-   "diff_pct": 0.027,
+   "a": 101698.0,
+   "b": 101671.0,
+   "diff_pct": 0.0265,
    "tolerance_pct": 1.0
   },
   {
    "id": "cum_beam",
    "name": "Beam: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 12596898.0,
-   "b": 12596898.0,
+   "a": 12600318.0,
+   "b": 12600318.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
   {
    "id": "tx_block_blaze",
-   "name": "Blaze transactions, 9 days: page vs Block count",
+   "name": "Blaze transactions, 10 days: page vs Block count",
    "status": "pass",
-   "a": 1201.0,
-   "b": 1201.0,
+   "a": 1298.0,
+   "b": 1298.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -124,8 +124,8 @@
    "id": "cum_blaze",
    "name": "Blaze: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 846360.0,
-   "b": 846360.0,
+   "a": 846457.0,
+   "b": 846457.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -133,26 +133,26 @@
    "id": "tx_routescan_dexalot",
    "name": "Dexalot transactions, 30 days: page vs Routescan",
    "status": "pass",
-   "a": 10622572.0,
-   "b": 10613383.0,
-   "diff_pct": 0.0865,
+   "a": 10676150.0,
+   "b": 10666851.0,
+   "diff_pct": 0.0871,
    "tolerance_pct": 1.0
   },
   {
    "id": "cum_dexalot",
    "name": "Dexalot: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 526612083.0,
-   "b": 526612083.0,
+   "a": 526846527.0,
+   "b": 526846527.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
   {
    "id": "tx_block_dinari_financial_network",
-   "name": "Dinari Financial Network transactions, 15 days: page vs Block count",
+   "name": "Dinari Financial Network transactions, 16 days: page vs Block count",
    "status": "pass",
-   "a": 355730.0,
-   "b": 355730.0,
+   "a": 379104.0,
+   "b": 379104.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -160,8 +160,8 @@
    "id": "cum_dinari_financial_network",
    "name": "Dinari Financial Network: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 8289485.0,
-   "b": 8289485.0,
+   "a": 8312859.0,
+   "b": 8312859.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -169,9 +169,9 @@
    "id": "senders_dinari_financial_network",
    "name": "Dinari Financial Network senders: block count vs Builder Hub's broader count",
    "status": "warn",
-   "a": 1928,
-   "b": 4078.0,
-   "diff_pct": 52.7219,
+   "a": 2056,
+   "b": 4362.0,
+   "diff_pct": 52.8657,
    "tolerance_pct": 5.0
   },
   {
@@ -185,10 +185,10 @@
   },
   {
    "id": "tx_block_fifa",
-   "name": "FIFA transactions, 27 days: page vs Block count",
+   "name": "FIFA transactions, 29 days: page vs Block count",
    "status": "pass",
-   "a": 1075.0,
-   "b": 1075.0,
+   "a": 1080.0,
+   "b": 1080.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -196,8 +196,8 @@
    "id": "tx_routescan_fifa",
    "name": "FIFA transactions, 30 days: page vs Routescan",
    "status": "pass",
-   "a": 1082.0,
-   "b": 1082.0,
+   "a": 1081.0,
+   "b": 1081.0,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -205,18 +205,18 @@
    "id": "cum_fifa",
    "name": "FIFA: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 984776.0,
-   "b": 984776.0,
+   "a": 984783.0,
+   "b": 984783.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
   {
    "id": "tx_routescan_gunz",
-   "name": "GUNZ transactions, 26 days: page vs Routescan",
+   "name": "GUNZ transactions, 25 days: page vs Routescan",
    "status": "pass",
-   "a": 8975550.0,
-   "b": 8971523.0,
-   "diff_pct": 0.0449,
+   "a": 8528329.0,
+   "b": 8525396.0,
+   "diff_pct": 0.0344,
    "tolerance_pct": 1.0
   },
   {
@@ -230,11 +230,11 @@
   },
   {
    "id": "tx_routescan_henesys",
-   "name": "Henesys transactions, 26 days: page vs Routescan",
+   "name": "Henesys transactions, 29 days: page vs Routescan",
    "status": "pass",
-   "a": 2364215.0,
-   "b": 2363739.0,
-   "diff_pct": 0.0201,
+   "a": 2622452.0,
+   "b": 2621268.0,
+   "diff_pct": 0.0451,
    "tolerance_pct": 1.0
   },
   {
@@ -250,8 +250,8 @@
    "id": "tx_routescan_playa3ull",
    "name": "Playa3ull transactions, 30 days: page vs Routescan",
    "status": "pass",
-   "a": 924.0,
-   "b": 924.0,
+   "a": 928.0,
+   "b": 928.0,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -259,8 +259,8 @@
    "id": "tx_block_straitsx",
    "name": "StraitsX transactions, 30 days: page vs Block count",
    "status": "pass",
-   "a": 38701.0,
-   "b": 38701.0,
+   "a": 38409.0,
+   "b": 38409.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -268,8 +268,8 @@
    "id": "tx_routescan_straitsx",
    "name": "StraitsX transactions, 30 days: page vs Routescan",
    "status": "pass",
-   "a": 38701.0,
-   "b": 38701.0,
+   "a": 38409.0,
+   "b": 38409.0,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -277,8 +277,8 @@
    "id": "cum_straitsx",
    "name": "StraitsX: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 1150873.0,
-   "b": 1150873.0,
+   "a": 1151997.0,
+   "b": 1151997.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -286,8 +286,8 @@
    "id": "tx_routescan_titan",
    "name": "Titan transactions, 30 days: page vs Routescan",
    "status": "pass",
-   "a": 5188.0,
-   "b": 5188.0,
+   "a": 5229.0,
+   "b": 5229.0,
    "diff_pct": 0.0,
    "tolerance_pct": 1.0
   },
@@ -295,8 +295,8 @@
    "id": "tx_block_kite_ai",
    "name": "Kite AI transactions, 30 days: page vs Block count",
    "status": "pass",
-   "a": 1547633.0,
-   "b": 1547633.0,
+   "a": 1517312.0,
+   "b": 1517312.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -304,8 +304,8 @@
    "id": "cum_kite_ai",
    "name": "Kite AI: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 6154041.0,
-   "b": 6154041.0,
+   "a": 6154132.0,
+   "b": 6154132.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -313,17 +313,17 @@
    "id": "senders_kite_ai",
    "name": "Kite AI senders: block count vs Builder Hub's broader count",
    "status": "pass",
-   "a": 908727,
-   "b": 910191.0,
-   "diff_pct": 0.1608,
+   "a": 889962,
+   "b": 891392.0,
+   "diff_pct": 0.1604,
    "tolerance_pct": 5.0
   },
   {
    "id": "tx_block_north-investments",
-   "name": "north-investments transactions, 9 days: page vs Block count",
+   "name": "north-investments transactions, 10 days: page vs Block count",
    "status": "pass",
-   "a": 9344.0,
-   "b": 9344.0,
+   "a": 9893.0,
+   "b": 9893.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -331,8 +331,8 @@
    "id": "cum_north-investments",
    "name": "north-investments: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 28974.0,
-   "b": 28974.0,
+   "a": 29523.0,
+   "b": 29523.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -340,8 +340,8 @@
    "id": "cum_technical-ivory-gopher",
    "name": "technical-ivory-gopher: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 938.0,
-   "b": 938.0,
+   "a": 939.0,
+   "b": 939.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -365,10 +365,10 @@
   },
   {
    "id": "tx_block_tomatochain",
-   "name": "tomatochain transactions, 9 days: page vs Block count",
+   "name": "tomatochain transactions, 10 days: page vs Block count",
    "status": "pass",
-   "a": 1103.0,
-   "b": 1103.0,
+   "a": 1393.0,
+   "b": 1393.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -376,8 +376,8 @@
    "id": "cum_tomatochain",
    "name": "tomatochain: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 47439.0,
-   "b": 47439.0,
+   "a": 47729.0,
+   "b": 47729.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -385,8 +385,8 @@
    "id": "tx_block_turing_chain",
    "name": "Turing Chain transactions, 30 days: page vs Block count",
    "status": "pass",
-   "a": 21749.0,
-   "b": 21749.0,
+   "a": 21434.0,
+   "b": 21434.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.5
   },
@@ -394,8 +394,8 @@
    "id": "cum_turing_chain",
    "name": "Turing Chain: daily transactions add up to the all-time counter",
    "status": "pass",
-   "a": 149875.0,
-   "b": 149875.0,
+   "a": 150371.0,
+   "b": 150371.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.1
   },
@@ -413,7 +413,7 @@
     "a": 223987.0,
     "b": 225404.0
    },
-   "mean_abs_diff_pct": 0.2069,
+   "mean_abs_diff_pct": 0.2039,
    "first_over": []
   },
   {
@@ -430,7 +430,7 @@
     "a": 19934.820333,
     "b": 19770.76885
    },
-   "mean_abs_diff_pct": 0.2559,
+   "mean_abs_diff_pct": 0.2539,
    "first_over": []
   },
   {
@@ -447,7 +447,7 @@
     "a": 5.668,
     "b": 5.679
    },
-   "mean_abs_diff_pct": 0.0514,
+   "mean_abs_diff_pct": 0.0498,
    "first_over": []
   },
   {
@@ -460,9 +460,9 @@
    "tolerance_pct": 2.0,
    "max_diff_pct": 0.0,
    "worst_day": {
-    "date": "2026-11-28",
-    "a": 454.0,
-    "b": 454.0
+    "date": "2026-11-29",
+    "a": 1017.0,
+    "b": 1017.0
    },
    "mean_abs_diff_pct": 0.0,
    "first_over": []
@@ -549,7 +549,7 @@
    "id": "c_fees_jumps",
    "name": "C-Chain fees: day-over-day moves above 10x",
    "status": "warn",
-   "detail": "5 total, recent=[], first=[('2025-02-04', 7147.060947875387, 688.1466467704552), ('2025-05-15', 577.9354594348478, 7790.092881169099), ('2025-05-16', 7790.092881169099, 394.6961717286362)]"
+   "detail": "5 total, recent=[], first=[('2025-02-04', 7147.060947875403, 688.1466467704536), ('2025-05-15', 577.93545943485, 7790.09288116913), ('2025-05-16', 7790.09288116913, 394.69617172861837)]"
   },
   {
    "id": "gunz_tx_nonneg",
@@ -591,14 +591,14 @@
    "id": "funnel_adds_up",
    "name": "Funnel steps add up",
    "status": "pass",
-   "detail": "{'l1s': 357, 'with_validators': 71, 'with_tx': 28, 'with_users': 5, 'unconfirmed': 1, 'confirmed_zero': 2, 'no_data': 41, 'sensitivity': {'50': 6, '100': 5, '1000': 2}}"
+   "detail": "{'l1s': 357, 'with_validators': 71, 'with_tx': 28, 'with_users': 5, 'unconfirmed': 1, 'confirmed_zero': 2, 'no_data': 41, 'sensitivity': {'50': 6, '100': 5, '1000': 3}}"
   },
   {
    "id": "rows_vs_total",
    "name": "L1 table transactions add up to the L1 total",
    "status": "pass",
-   "a": 17857755.0,
-   "b": 17857755.0,
+   "a": 17892207.0,
+   "b": 17892207.0,
    "diff_pct": 0.0,
    "tolerance_pct": 0.0001
   },
@@ -612,7 +612,7 @@
    "id": "missing_days",
    "name": "Small chains with unread days in the last 30 (left out of totals, not counted as zero)",
    "status": "warn",
-   "detail": "{'technical-ivory-gopher': 9}"
+   "detail": "{'technical-ivory-gopher': 8}"
   }
  ]
 }
