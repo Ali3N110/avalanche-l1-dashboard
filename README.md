@@ -64,7 +64,9 @@ A run fails, and the last good data stays live, when:
 - a second source differs by more than the limit (0.5% to 1% for transactions of large chains, 1% for validators, balances and C-Chain fees, 3% for price)
 - daily values do not add up to a chain's all-time counter, table rows do not add up to the totals, or funnel steps and cohorts do not add up
 - a series has a missing day or a negative value
-- a total moves 10x in a day within the last 30 days, or a large chain does and no second reading confirms it
+- a total moves 10x in a day within the last 30 days, or a large chain or GUNZ does and no second reading confirms it
+
+For GUNZ the second reading is Routescan, or the transaction counts of the chain's own blocks when Routescan has no matching value. A day with no block is confirmed this way as a real zero.
 
 The page then says that it shows older data. New data is also held back when any block of the page cannot draw it (`scripts/check_render.py`).
 

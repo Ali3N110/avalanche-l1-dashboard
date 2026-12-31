@@ -384,6 +384,24 @@ class Batches(unittest.TestCase):
                 K.get_blocks("u", [5, 6])
 
 
+class CountTx(unittest.TestCase):
+    """Three days: blocks 0 to 4 on the first, none on the second, blocks 5 to 7 on the third."""
+    def run_day(self, day, answer):
+        t0 = K.day_ts("2026-03-29")
+        ts = [t0 + 60 * n for n in range(5)] + [t0 + 2 * 86400 + 60 * n for n in range(3)]
+        with mock.patch.object(K, "block_times", side_effect=lambda u, ns: [ts[n] for n in ns]), mock.patch.object(K, "rpc", return_value="0x7"), \
+                mock.patch.object(K, "http_json", side_effect=answer), mock.patch.object(K.time, "sleep"):
+            return K.count_tx("u", day, size=2)
+
+    def test_counts_and_a_day_without_blocks(self):
+        full = lambda u, body: [{"id": q["id"], "result": hex(q["id"] + 1)} for q in body]  # noqa: E731
+        self.assertEqual([self.run_day(d, full) for d in ("2026-03-29", "2026-03-30", END)], [15, 0, 21])
+
+    def test_a_block_without_an_answer_is_an_error(self):
+        with self.assertRaises(FetchError):
+            self.run_day(END, lambda u, body: [{"id": q["id"], "result": "0x1"} for q in body[1:]])
+
+
 class Pacing(unittest.TestCase):
     def test_request_rate_cap(self):
         waits, clock = [], [100.0]
@@ -402,6 +420,26 @@ class Validation(unittest.TestCase):
             r = Report(END)
             bad(r)
             self.assertTrue(r.failed())
+
+    def legacy_run(self, tx, routescan, count):
+        r = Report(END)
+        rec = {"name": "GUNZ", "evm": "43419", "tx": tx, "cfg": {"count_rpc": "u"}}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(B, "CACHE", t), mock.patch.object(B.blockscan, "count_tx", side_effect=count) as c:
+            B.check_legacy_moves(r, rec, tx, "GUNZ transactions", routescan, END)
+            B.check_legacy_moves(Report(END), rec, tx, "GUNZ transactions", routescan, END)     # second run reads the cache
+        return r, c
+
+    def test_a_halted_chain_passes_when_its_blocks_confirm_it(self):
+        tx = {"2026-03-28": 200000.0, "2026-03-29": 24157.0, "2026-03-30": 0.0, END: 439214.0}
+        r, c = self.legacy_run(tx, {"2026-03-28": 200100.0, "2026-03-29": 24139.0, END: 432719.0}, lambda u, d: 0)
+        self.assertFalse(r.failed())
+        self.assertEqual(sum(x["id"].startswith("jump_gunz_") for x in r.checks), 2)
+        self.assertEqual([x.args[1] for x in c.call_args_list], ["2026-03-30"])
+
+    def test_an_unconfirmed_move_still_blocks_publishing(self):
+        tx = {"2026-03-30": 200000.0, END: 0.0}
+        for count in (lambda u, d: 180000, FetchError("node down")):
+            self.assertTrue(self.legacy_run(tx, {"2026-03-30": 200000.0}, count)[0].failed())
 
     def test_soft_check_warns(self):
         r = Report(END)

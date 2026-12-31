@@ -187,6 +187,33 @@ def scan(cfg, d0, d1, log=print, deadline=None):
     return out
 
 
+def count_tx(url, day, size=100, workers=2, max_rps=4, limit_s=600):
+    """Transactions of one complete UTC day from the per-block counts of a node. Raises when any block has no answer."""
+    pace, until = Pace(max_rps), time.time() + limit_s
+
+    def times(u, ns):
+        pace.wait()
+        return block_times(u, ns)
+
+    head = int(rpc(url, "eth_blockNumber", []), 16)
+    b1 = first_block_at(url, day_ts(add_days(day, 1)), 0, head, times)
+    b0 = min(b1, first_block_at(url, day_ts(day), 0, min(b1, head), times))
+
+    def part(k):
+        if time.time() > until:
+            raise OutOfTime(f"{day}: time limit passed at block {k}")
+        ns = range(k, min(k + size, b1))
+        pace.wait()
+        j = http_json(url, [{"jsonrpc": "2.0", "id": n, "method": "eth_getBlockTransactionCountByNumber", "params": [hex(n)]} for n in ns])
+        got = {r["id"]: int(r["result"], 16) for r in j if r.get("result")} if isinstance(j, list) else {}
+        if set(got) != set(ns):
+            raise FetchError(f"{url}: {len(ns) - len(set(got) & set(ns))} of {len(ns)} blocks from {k} have no count")
+        return sum(got.values())
+
+    with ThreadPoolExecutor(workers) as ex:
+        return sum(ex.map(part, range(b0, b1, size)))
+
+
 def cache_path(cache_dir, chain_id):
     return os.path.join(cache_dir, f"{chain_id}.json")
 

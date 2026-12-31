@@ -22,7 +22,7 @@
   {"chain_id": 2366, "name": "Kite AI", "role": "check", "rpc": "https://rpc.gokite.ai", "batch": 100, "workers": 4, "dense": true, "scan_from": "2026-10-21", "max_rps": 4},
   {"chain_id": 202110, "name": "Dinari Financial Network", "role": "check", "rpc": "https://subnets.avax.network/dinari/mainnet/rpc", "batch": 100, "workers": 2, "dense": true, "scan_from": "2026-10-21", "max_rps": 1, "budget_s": 600},
   {"chain_id": 432204, "name": "Dexalot", "role": "none", "routescan": true},
-  {"chain_id": 43419, "name": "GUNZ", "role": "none", "routescan": true},
+  {"chain_id": 43419, "name": "GUNZ", "role": "none", "routescan": true, "count_rpc": "https://rpc.gunzchain.io/ext/bc/2M47TxWHGnhNtq6pM5zPXdATBtuqubxn5EPFgFmEawCQr9WFML/rpc"},
   {"chain_id": 4337, "name": "Beam", "role": "check", "routescan": true, "rpc": "https://build.onbeam.com/rpc", "batch": 100, "workers": 2, "dense": true, "scan_from": "2026-10-21", "max_rps": 2},
   {"chain_id": 5566, "name": "StraitsX", "role": "check", "rpc": "https://subnets.avax.network/straitsx/mainnet/rpc", "routescan": true, "scan_from": "2026-10-21", "max_rps": 1, "workers": 2},
   {"chain_id": 13322, "name": "FIFA", "role": "check", "rpc": "https://subnets.avax.network/fifa/mainnet/rpc", "routescan": true, "scan_from": "2026-10-21", "max_rps": 1, "workers": 2},

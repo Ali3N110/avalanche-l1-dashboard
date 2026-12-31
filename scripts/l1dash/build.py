@@ -308,6 +308,41 @@ def make_rows(recs, end, d):
 
 
 # ---------------------------------------------------------------- validation
+def second_reading(r, day, routescan, cache):
+    """(confirmed, text) for one chain's transactions on one day: Routescan first, then the count from the chain's own
+    blocks. Routescan leaves out days with no transaction, so only the blocks can confirm a zero."""
+    value, other = r["tx"].get(day), routescan.get(day)
+    if value is None:
+        return False, f"{day} no value"
+    if other is not None and diff_pct(other, value) < 2:
+        return True, f"{day} Routescan {other:.0f}"
+    url = r["cfg"].get("count_rpc")
+    if not url:
+        return False, f"{day} Routescan {other}"
+    if day not in cache:
+        try:
+            cache[day] = blockscan.count_tx(url, day)
+        except FetchError as e:
+            return False, f"{day} blocks not read: {str(e)[:80]}"
+    return diff_pct(cache[day], value) < 0.5, f"{day} blocks {cache[day]}"
+
+
+def check_legacy_moves(rep, r, series, name, routescan, end):
+    """A 10x move of a chain outside the L1 totals is accepted only when a second reading confirms both days."""
+    moves = S.jumps(series)
+    rep._add("gunz_tx_jumps", f"{name}: day-over-day moves above 10x", "warn" if moves else "pass",
+             detail=f"{len(moves)} total; those of the last 30 days are checked one by one")
+    path = os.path.join(CACHE, "block_tx.json")
+    cache = load_json(path, {})
+    own = cache.setdefault(r["evm"], {})
+    for day, a, b in S.jumps(S.cut(series, end, S.add_days(end, -30)), 10.0, floor=1000):
+        got = [second_reading(r, x, routescan, own) for x in (S.add_days(day, -1), day)]
+        rep.require(f"jump_{r['name'].lower().replace(' ', '_')}_{day}", f"{r['name']} moved 10x on {day} and a second reading confirms both days",
+                    all(ok for ok, _ in got), f"{a:.0f} to {b:.0f}; " + ", ".join(t for _, t in got))
+    if own:
+        dump(path, cache, separators=(",", ":"), sort_keys=True)
+
+
 def validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series):
     days30 = S.day_range(S.add_days(end, -29), end)
     by = {r["name"]: r for r in recs}
@@ -406,8 +441,11 @@ def validate(rep, d, recs, rows, end, lcd, major, prev, unmapped, series):
     for k in ("l1_tx", "l1_senders", "c_tx", "c_senders", "c_fees", "gunz_tx"):
         rep.sanity_nonneg(k, series[k], SERIES[k])
         rep.require(f"{k}_no_gaps", f"{SERIES[k]}: no missing day", not S.gaps(series[k]), str(S.gaps(series[k])[:5]))
-        if k != "l1_senders":
+        if k not in ("l1_senders", "gunz_tx"):
             rep.flag_jumps(k, series[k], SERIES[k])
+    old = next((r for r in recs if r["legacy"]), None)
+    if old:
+        check_legacy_moves(rep, old, series["gunz_tx"], SERIES["gunz_tx"], d["routescan"].get(old["evm"], {}), end)
     # A 10x move in the sender total is accepted only when the chain behind it was read block by block on both days.
     l1 = [r for r in recs if not r["legacy"] and r["senders"]]
     for day, a, b in S.jumps(S.cut(series["l1_senders"], end, S.add_days(end, -30))):
