@@ -1,0 +1,618 @@
+{
+ "last_complete_day": "2026-12-30",
+ "summary": {
+  "pass": 70,
+  "warn": 3,
+  "fail": 1
+ },
+ "checks": [
+  {
+   "id": "hub_chain_count",
+   "name": "Builder Hub returns as many chains as last time (drop of 10% or more fails)",
+   "status": "pass",
+   "detail": "now 73, last time 73"
+  },
+  {
+   "id": "l1_count_monotone",
+   "name": "The number of converted L1s never goes down",
+   "status": "pass",
+   "detail": "now 357, last time 357"
+  },
+  {
+   "id": "public_chain_count",
+   "name": "Chains with public data (drop of 10% or more fails)",
+   "status": "pass",
+   "detail": "now 31, last time 31"
+  },
+  {
+   "id": "mapping",
+   "name": "Every Builder Hub chain maps to one P-Chain subnet record",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "fresh",
+   "name": "Data reaches one of the last 3 complete UTC days",
+   "status": "pass",
+   "detail": "2026-12-30"
+  },
+  {
+   "id": "validators_vs_node",
+   "name": "Active L1 validators: Data API vs P-Chain node",
+   "status": "pass",
+   "a": 465,
+   "b": 465,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "balance_vs_node",
+   "name": "Prepaid validator balance (AVAX): Data API vs P-Chain node",
+   "status": "pass",
+   "a": 2018.01648,
+   "b": 2018.01648,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "legacy_not_converted",
+   "name": "Chains marked legacy have no conversion on the P-Chain",
+   "status": "pass",
+   "detail": ""
+  },
+  {
+   "id": "l1_converted_sample",
+   "name": "Sampled L1s have a conversion ID on the P-Chain",
+   "status": "pass",
+   "detail": "9 checked"
+  },
+  {
+   "id": "conversions_vs_ops",
+   "name": "Conversions in the last 30 days: Data API vs Builder Hub",
+   "status": "pass",
+   "a": 3,
+   "b": 3,
+   "diff_pct": 0.0,
+   "tolerance_pct": 5.0
+  },
+  {
+   "id": "tx_blockscout_apertum",
+   "name": "Apertum transactions, 30 days: page vs Blockscout",
+   "status": "pass",
+   "a": 973498.0,
+   "b": 973498.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "tx_block_beam",
+   "name": "Beam transactions, 30 days: page vs Block count",
+   "status": "pass",
+   "a": 96978.0,
+   "b": 96978.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "tx_routescan_beam",
+   "name": "Beam transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 96978.0,
+   "b": 96980.0,
+   "diff_pct": 0.0021,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "cum_beam",
+   "name": "Beam: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 12604346.0,
+   "b": 12604346.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_blaze",
+   "name": "Blaze transactions, 12 days: page vs Block count",
+   "status": "pass",
+   "a": 1398.0,
+   "b": 1398.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_blaze",
+   "name": "Blaze: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 846557.0,
+   "b": 846557.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_routescan_dexalot",
+   "name": "Dexalot transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 10581369.0,
+   "b": 10572880.0,
+   "diff_pct": 0.0802,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "cum_dexalot",
+   "name": "Dexalot: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 527351473.0,
+   "b": 527351473.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_dinari_financial_network",
+   "name": "Dinari Financial Network transactions, 18 days: page vs Block count",
+   "status": "pass",
+   "a": 427035.0,
+   "b": 427035.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_dinari_financial_network",
+   "name": "Dinari Financial Network: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 8360790.0,
+   "b": 8360790.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "senders_dinari_financial_network",
+   "name": "Dinari Financial Network senders: block count vs Builder Hub's broader count",
+   "status": "warn",
+   "a": 2312,
+   "b": 4846.0,
+   "diff_pct": 52.2905,
+   "tolerance_pct": 5.0
+  },
+  {
+   "id": "cum_even",
+   "name": "Even: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 625686.0,
+   "b": 625686.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_fifa",
+   "name": "FIFA transactions, 27 days: page vs Block count",
+   "status": "pass",
+   "a": 1065.0,
+   "b": 1065.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "tx_routescan_fifa",
+   "name": "FIFA transactions, 28 days: page vs Routescan",
+   "status": "pass",
+   "a": 1066.0,
+   "b": 1066.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "cum_fifa",
+   "name": "FIFA: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 984783.0,
+   "b": 984783.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_routescan_gunz",
+   "name": "GUNZ transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 8104641.0,
+   "b": 8090263.0,
+   "diff_pct": 0.1774,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "cum_gunz",
+   "name": "GUNZ: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 195100979.0,
+   "b": 195100984.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_routescan_henesys",
+   "name": "Henesys transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 2688363.0,
+   "b": 2687535.0,
+   "diff_pct": 0.0308,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "cum_loyal",
+   "name": "Loyal: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 202.0,
+   "b": 202.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_routescan_playa3ull",
+   "name": "Playa3ull transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 976.0,
+   "b": 976.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "tx_block_straitsx",
+   "name": "StraitsX transactions, 30 days: page vs Block count",
+   "status": "pass",
+   "a": 38039.0,
+   "b": 38039.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "tx_routescan_straitsx",
+   "name": "StraitsX transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 38039.0,
+   "b": 38039.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "cum_straitsx",
+   "name": "StraitsX: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 1154266.0,
+   "b": 1154266.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_routescan_titan",
+   "name": "Titan transactions, 30 days: page vs Routescan",
+   "status": "pass",
+   "a": 5350.0,
+   "b": 5350.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 1.0
+  },
+  {
+   "id": "tx_block_kite_ai",
+   "name": "Kite AI transactions, 30 days: page vs Block count",
+   "status": "pass",
+   "a": 1455941.0,
+   "b": 1455941.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_kite_ai",
+   "name": "Kite AI: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 6154321.0,
+   "b": 6154321.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "senders_kite_ai",
+   "name": "Kite AI senders: block count vs Builder Hub's broader count",
+   "status": "pass",
+   "a": 852245,
+   "b": 853614.0,
+   "diff_pct": 0.1604,
+   "tolerance_pct": 5.0
+  },
+  {
+   "id": "tx_block_north-investments",
+   "name": "north-investments transactions, 12 days: page vs Block count",
+   "status": "pass",
+   "a": 11996.0,
+   "b": 11996.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_north-investments",
+   "name": "north-investments: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 31626.0,
+   "b": 31626.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "cum_technical-ivory-gopher",
+   "name": "technical-ivory-gopher: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 939.0,
+   "b": 939.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_the_grotto",
+   "name": "The Grotto transactions, 11 days: page vs Block count",
+   "status": "pass",
+   "a": 1183.0,
+   "b": 1183.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_the_grotto",
+   "name": "The Grotto: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 236498.0,
+   "b": 236498.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_tomatochain",
+   "name": "tomatochain transactions, 11 days: page vs Block count",
+   "status": "pass",
+   "a": 1671.0,
+   "b": 1671.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_tomatochain",
+   "name": "tomatochain: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 48007.0,
+   "b": 48007.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "tx_block_turing_chain",
+   "name": "Turing Chain transactions, 30 days: page vs Block count",
+   "status": "pass",
+   "a": 20631.0,
+   "b": 20631.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.5
+  },
+  {
+   "id": "cum_turing_chain",
+   "name": "Turing Chain: daily transactions add up to the all-time counter",
+   "status": "pass",
+   "a": 151325.0,
+   "b": 151325.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.1
+  },
+  {
+   "id": "cchain_tx",
+   "name": "C-Chain transactions per day: Builder Hub vs Routescan",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 1.0,
+   "max_diff_pct": 0.4237,
+   "worst_day": {
+    "date": "2026-12-17",
+    "a": 268381.0,
+    "b": 269523.0
+   },
+   "mean_abs_diff_pct": 0.1837,
+   "first_over": []
+  },
+  {
+   "id": "cchain_fees",
+   "name": "C-Chain fees per day (AVAX): Builder Hub vs Routescan",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 1.0,
+   "max_diff_pct": 0.8229,
+   "worst_day": {
+    "date": "2026-12-04",
+    "a": 19934.820333,
+    "b": 19770.76885
+   },
+   "mean_abs_diff_pct": 0.2407,
+   "first_over": []
+  },
+  {
+   "id": "price",
+   "name": "AVAX daily close: Coinbase vs Kraken",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 3.0,
+   "max_diff_pct": 0.1937,
+   "worst_day": {
+    "date": "2026-12-06",
+    "a": 5.668,
+    "b": 5.679
+   },
+   "mean_abs_diff_pct": 0.0545,
+   "first_over": []
+  },
+  {
+   "id": "icm_in",
+   "name": "ICM messages received on the C-Chain: Builder Hub vs contract logs",
+   "status": "pass",
+   "days": 30,
+   "missing_days": 0,
+   "days_over_tolerance": 0,
+   "tolerance_pct": 2.0,
+   "max_diff_pct": 0.0,
+   "worst_day": {
+    "date": "2026-12-01",
+    "a": 675.0,
+    "b": 675.0
+   },
+   "mean_abs_diff_pct": 0.0,
+   "first_over": []
+  },
+  {
+   "id": "l1_tx_nonneg",
+   "name": "L1 transactions: no negative values",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "l1_tx_no_gaps",
+   "name": "L1 transactions: no missing day",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "l1_tx_jumps",
+   "name": "L1 transactions: day-over-day moves above 10x",
+   "status": "pass",
+   "detail": "0 total, recent=[], first=[]"
+  },
+  {
+   "id": "l1_senders_nonneg",
+   "name": "L1 senders: no negative values",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "l1_senders_no_gaps",
+   "name": "L1 senders: no missing day",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_tx_nonneg",
+   "name": "C-Chain transactions: no negative values",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_tx_no_gaps",
+   "name": "C-Chain transactions: no missing day",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_tx_jumps",
+   "name": "C-Chain transactions: day-over-day moves above 10x",
+   "status": "pass",
+   "detail": "0 total, recent=[], first=[]"
+  },
+  {
+   "id": "c_senders_nonneg",
+   "name": "C-Chain senders: no negative values",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_senders_no_gaps",
+   "name": "C-Chain senders: no missing day",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_senders_jumps",
+   "name": "C-Chain senders: day-over-day moves above 10x",
+   "status": "pass",
+   "detail": "0 total, recent=[], first=[]"
+  },
+  {
+   "id": "c_fees_nonneg",
+   "name": "C-Chain fees: no negative values",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_fees_no_gaps",
+   "name": "C-Chain fees: no missing day",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "c_fees_jumps",
+   "name": "C-Chain fees: day-over-day moves above 10x",
+   "status": "warn",
+   "detail": "5 total, recent=[], first=[('2025-02-04', 7147.060947875403, 688.1466467704536), ('2025-05-15', 577.93545943485, 7790.09288116913), ('2025-05-16', 7790.09288116913, 394.69617172861837)]"
+  },
+  {
+   "id": "gunz_tx_nonneg",
+   "name": "GUNZ transactions: no negative values",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "gunz_tx_no_gaps",
+   "name": "GUNZ transactions: no missing day",
+   "status": "pass",
+   "detail": "[]"
+  },
+  {
+   "id": "gunz_tx_jumps",
+   "name": "GUNZ transactions: day-over-day moves above 10x",
+   "status": "fail",
+   "detail": "9 total, recent=[('2026-12-25', 24157.0, 0.0), ('2026-12-28', 0.0, 439214.0), ('2026-12-29', 439214.0, 209.0)], first=[('2025-03-10', 0.0, 2.0), ('2025-03-13', 40.0, 1.0), ('2025-03-14', 1.0, 0.0)]"
+  },
+  {
+   "id": "jump_kite_ai_2026-12-24",
+   "name": "Kite AI moved 10x on 2026-12-24 and a second reading confirms it",
+   "status": "pass",
+   "detail": "14314.0 to 88.0"
+  },
+  {
+   "id": "jump_kite_ai_2026-12-25",
+   "name": "Kite AI moved 10x on 2026-12-25 and a second reading confirms it",
+   "status": "pass",
+   "detail": "88.0 to 8795.0"
+  },
+  {
+   "id": "jump_kite_ai_2026-12-27",
+   "name": "Kite AI moved 10x on 2026-12-27 and a second reading confirms it",
+   "status": "pass",
+   "detail": "11814.0 to 41.0"
+  },
+  {
+   "id": "funnel_adds_up",
+   "name": "Funnel steps add up",
+   "status": "pass",
+   "detail": "{'l1s': 357, 'with_validators': 70, 'with_tx': 28, 'with_users': 5, 'unconfirmed': 1, 'confirmed_zero': 2, 'no_data': 40, 'sensitivity': {'50': 6, '100': 5, '1000': 3}}"
+  },
+  {
+   "id": "rows_vs_total",
+   "name": "L1 table transactions add up to the L1 total",
+   "status": "pass",
+   "a": 17676018.0,
+   "b": 17676018.0,
+   "diff_pct": 0.0,
+   "tolerance_pct": 0.0001
+  },
+  {
+   "id": "cohorts_add_up",
+   "name": "Conversion cohorts add up to all L1s",
+   "status": "pass",
+   "detail": ""
+  },
+  {
+   "id": "missing_days",
+   "name": "Small chains with unread days in the last 30 (left out of totals, not counted as zero)",
+   "status": "warn",
+   "detail": "{'technical-ivory-gopher': 8}"
+  }
+ ]
+}

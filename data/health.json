@@ -1,10 +1,17 @@
 {
- "status": "ok",
- "checked_at": "2026-12-30T12:28:40Z",
+ "status": "failed",
+ "checked_at": "2026-12-31T12:40:40Z",
  "last_success": "2026-12-30T12:28:40Z",
  "data_through": "2026-12-29",
  "passed": 70,
- "warnings": 4,
- "failed_checks": [],
+ "warnings": 3,
+ "failed_checks": [
+  {
+   "id": "gunz_tx_jumps",
+   "name": "GUNZ transactions: day-over-day moves above 10x",
+   "status": "fail",
+   "detail": "9 total, recent=[('2026-12-25', 24157.0, 0.0), ('2026-12-28', 0.0, 439214.0), ('2026-12-29', 439214.0, 209.0)], first=[('2025-03-10', 0.0, 2.0), ('2025-03-13', 40.0, 1.0), ('2025-03-14', 1.0, 0.0)]"
+  }
+ ],
  "error": null
 }
