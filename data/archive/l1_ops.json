@@ -257,5 +257,12 @@
 "disable": 0,
 "topUp": 43,
 "convert": 0
+},
+"2026-12-30": {
+"register": 0,
+"setWeight": 1,
+"disable": 0,
+"topUp": 5,
+"convert": 0
 }
 }
