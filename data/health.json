@@ -1,8 +1,8 @@
 {
  "status": "ok",
- "checked_at": "2026-12-31T14:00:45Z",
- "last_success": "2026-12-31T14:00:45Z",
- "data_through": "2026-12-30",
+ "checked_at": "2027-01-01T12:56:58Z",
+ "last_success": "2027-01-01T12:56:58Z",
+ "data_through": "2026-12-31",
  "passed": 73,
  "warnings": 4,
  "failed_checks": [],
